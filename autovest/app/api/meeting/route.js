@@ -119,13 +119,15 @@ Not financial advice.
 
       console.error('Claude HTTP error:', res.status, type);
 
-      return Response.json(
-        {
-          error: `Claude API Error: ${res.status} - ${type}`
-        },
-        { status: 502 }
-      );
-    }
+      const detail = String(data.error?.message || 'No details')
+  .split(key.trim()).join('[REDACTED]')
+  .replace(/sk-ant-[a-zA-Z0-9_-]+/g, '[REDACTED]')
+  .slice(0, 500);
+
+return Response.json({
+  error: `Claude API Error: ${res.status} - ${type} - ${detail}`
+}, {status:502});
+
 
     const text = (data.content || [])
       .filter(item => item.type === 'text')
