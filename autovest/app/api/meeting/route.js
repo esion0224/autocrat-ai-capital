@@ -3,7 +3,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { ROLES } from '../../../lib/data';
 
 export const runtime = 'nodejs';
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 const hash = v => createHash('sha256').update(v || '').digest();
 
@@ -48,7 +48,7 @@ Paper trading only. Not financial advice.`;
   try {
     const res = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
-      signal: AbortSignal.timeout(45000),
+      signal: AbortSignal.timeout(100000),
       headers: {
         'content-type': 'application/json',
         'x-api-key': key,
@@ -56,7 +56,7 @@ Paper trading only. Not financial advice.`;
       },
       body: JSON.stringify({
         model,
-        max_tokens: 3000,
+        max_tokens: 1500,
         system,
         messages: [{ role: 'user', content: topic }]
       })
