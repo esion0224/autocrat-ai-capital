@@ -49,6 +49,28 @@ export async function POST(req) {
     );
   }
 
+  const cleanKey = key.trim();
+
+  const keyCheck = {
+    length: cleanKey.length,
+    validPrefix: cleanKey.startsWith('sk-ant-'),
+    hasWhitespace: /\s/.test(cleanKey),
+    hasNonASCII: /[^\x21-\x7E]/.test(cleanKey),
+    hasInvalidChars: /[^a-zA-Z0-9_-]/.test(cleanKey)
+  };
+
+  if (
+    !keyCheck.validPrefix ||
+    keyCheck.hasWhitespace ||
+    keyCheck.hasNonASCII ||
+    keyCheck.hasInvalidChars
+  ) {
+    return Response.json({
+      error: 'API KEY FORMAT V4: ' + JSON.stringify(keyCheck)
+    }, { status: 502 });
+  }
+
+
   const system = `
 You are the AUTOVEST AI CAPITAL investment committee.
 Language: ${zh ? 'Chinese' : 'English'}.
