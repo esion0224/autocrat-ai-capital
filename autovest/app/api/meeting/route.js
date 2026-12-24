@@ -124,6 +124,25 @@ Not financial advice.
       text
     });
 
+
+} catch (err) {
+  const type = err?.name || 'UnknownError';
+  const cause = err?.cause?.code || 'NO_CAUSE_CODE';
+
+  const message = String(err?.message || 'Unknown')
+    .replace(/sk-ant-[a-zA-Z0-9_-]+/g, '[REDACTED]')
+    .slice(0, 300);
+
+  console.error('Claude API diagnostic:', {
+    type,
+    cause,
+    message
+  });
+
+  return Response.json({
+    error: `Claude API diagnostic: ${type} / ${cause} / ${message}`
+  }, { status: 502 });
+}
   
 } catch (err) {
     const type = err?.name || 'UnknownError';
