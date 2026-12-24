@@ -1,11 +1,11 @@
-
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { ROLES } from '../../../lib/data';
 
+export const runtime = 'nodejs';
+export const maxDuration = 60;
+
 const hash = v =>
   createHash('sha256').update(v || '').digest();
-
-export const maxDuration = 60;
 
 export async function POST(req) {
   const b = await req.json().catch(() => ({}));
@@ -18,27 +18,16 @@ export async function POST(req) {
 
   if (!topic || !who.length) {
     return Response.json(
-      { error: 'topic and attendees required' },
+      { error: 'Topic and attendees required' },
       { status: 400 }
     );
   }
 
   const {
-    AI_BASE_URL: url,
     AI_API_KEY: key,
     AI_MODEL: model,
     APP_ACCESS_CODE: code
   } = process.env;
-
-  if (!(url && key && model)) {
-    return Response.json({
-      simulated: true,
-      text: who.map(r => zh
-        ? `${r.zh}：关于“${topic}”，请核实数据，仅做模拟交易。`
-        : `${r.en}: Verify the data and use paper trading only.`
-      ).join('\n\n')
-    });
-  }
 
   if (
     !code ||
@@ -53,12 +42,19 @@ export async function POST(req) {
     );
   }
 
+  if (!key || !model) {
+    return Response.json(
+      { error: 'Missing AI configuration' },
+      { status: 503 }
+    );
+  }
+
   const system = `
 You are the AUTOVEST AI CAPITAL investment committee.
 Language: ${zh ? 'Chinese' : 'English'}.
 Participants: ${who.map(r => zh ? r.zh : r.en).join(', ')}.
 
-Each participant must provide an independent professional opinion.
+Each participant must provide an independent opinion.
 Discuss opportunities, risks and risk management.
 Finish with a committee conclusion.
 You have no live market data.
@@ -69,7 +65,7 @@ Not financial advice.
 
   try {
     const res = await fetch(
-      `${url.trim().replace(/\/+$/, '')}/messages`,
+      'https://api.anthropic.com/v1/messages',
       {
         method: 'POST',
         signal: AbortSignal.timeout(45000),
@@ -99,11 +95,14 @@ Not financial advice.
         data.error?.type || 'unknown_error'
       ).replace(/[^a-zA-Z0-9_-]/g, '');
 
-      console.error('Claude API error:', res.status, type);
+      console.error('Claude HTTP error:', res.status, type);
 
-      return Response.json({
-        error: `Claude API Error: ${res.status} - ${type}`
-      }, { status: 502 });
+      return Response.json(
+        {
+          error: `Claude API Error: ${res.status} - ${type}`
+        },
+        { status: 502 }
+      );
     }
 
     const text = (data.content || [])
@@ -112,9 +111,10 @@ Not financial advice.
       .join('\n\n');
 
     if (!text) {
-      return Response.json({
-        error: 'Claude returned an empty response'
-      }, { status: 502 });
+      return Response.json(
+        { error: 'Claude returned an empty response' },
+        { status: 502 }
+      );
     }
 
     return Response.json({
@@ -124,38 +124,27 @@ Not financial advice.
       text
     });
 
-
-} catch (err) {
-  const type = err?.name || 'UnknownError';
-  const cause = err?.cause?.code || 'NO_CAUSE_CODE';
-
-  const message = String(err?.message || 'Unknown')
-    .replace(/sk-ant-[a-zA-Z0-9_-]+/g, '[REDACTED]')
-    .slice(0, 300);
-
-  console.error('Claude API diagnostic:', {
-    type,
-    cause,
-    message
-  });
-
-  return Response.json({
-    error: `Claude API diagnostic: ${type} / ${cause} / ${message}`
-  }, { status: 502 });
-}
-  
-} catch (err) {
+  } catch (err) {
     const type = err?.name || 'UnknownError';
     const cause = err?.cause?.code || 'NO_CAUSE_CODE';
 
-    console.error('Claude API diagnostic:', {
+    const message = String(err?.message || 'Unknown')
+      .split(key.trim()).join('[REDACTED]')
+      .split(code).join('[REDACTED]')
+      .replace(/sk-ant-[a-zA-Z0-9_-]+/g, '[REDACTED]')
+      .slice(0, 300);
+
+    console.error('Claude diagnostic:', {
       type,
-      cause
+      cause,
+      message
     });
 
-    return Response.json({
-      error: `Claude API diagnostic: ${type} / ${cause}`
-    }, { status: 502 });
+    return Response.json(
+      {
+        error: `Claude diagnostic V3: ${type} / ${cause} / ${message}`
+      },
+      { status: 502 }
+    );
   }
 }
-
