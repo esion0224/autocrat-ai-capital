@@ -124,15 +124,19 @@ Not financial advice.
       text
     });
 
-  } catch (err) {
-    const type = err?.name === 'TimeoutError'
-      ? 'TIMEOUT'
-      : 'NETWORK_ERROR';
+  
+} catch (err) {
+    const type = err?.name || 'UnknownError';
+    const cause = err?.cause?.code || 'NO_CAUSE_CODE';
 
-    console.error('Claude request failed:', type);
+    console.error('Claude API diagnostic:', {
+      type,
+      cause
+    });
 
     return Response.json({
-      error: `Claude API request failed: ${type}`
+      error: `Claude API diagnostic: ${type} / ${cause}`
     }, { status: 502 });
   }
 }
+
