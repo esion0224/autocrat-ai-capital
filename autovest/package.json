@@ -1,4 +1,4 @@
 {"name":"autovest-ai-capital","private":true,"type":"module",
 "scripts":{"dev":"next dev","build":"next build","start":"next start"},
-"dependencies":{"next":"16.5.2","react":"^19.2.0","react-dom":"^19.2.0","three":"^0.180.0","@supabase/supabase-js":"^2.45.0"},
+"dependencies":{"next":"16.5.2","react":"^19.2.0","react-dom":"^19.2.0","three":"^0.180.0","@supabase-js":"latest"},
 "engines":{"node":">=20.9"}}
