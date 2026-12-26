@@ -20,3 +20,5 @@ textarea{width:100%}
 table{width:100%;border-collapse:collapse}td{padding:8px 4px;border-bottom:1px solid var(--panel)}
 .office{height:65vh;touch-action:pan-y;cursor:grab}
 .pre{white-space:pre-wrap}mark{background:var(--gold);padding:2px 6px;align-self:start}
+
+.market-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.market label input{display:block;width:min(100%,320px)}.market-price{font-size:1.65rem;color:var(--gold);font-variant-numeric:tabular-nums}.market article{padding:12px 0;border-bottom:1px solid #38558c}.market article small{display:block;margin-top:4px}.market a{color:#f2d778;overflow-wrap:anywhere}.pre{overflow-wrap:anywhere}summary{cursor:pointer}button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #f2d778;outline-offset:2px}
