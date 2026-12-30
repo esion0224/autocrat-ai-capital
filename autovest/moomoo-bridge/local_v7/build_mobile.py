@@ -5,6 +5,7 @@ from pathlib import Path
 import argparse
 import base64
 import json
+import re
 import tempfile
 from demo_workforce import build
 
@@ -51,7 +52,7 @@ table{display:block;overflow:auto;width:100%;font-size:13px}
 """
 
 def mobile_html(state,poster):
-    source=(ROOT/'dashboard_v7.html').read_text(encoding='utf-8').replace('V7.8','V7.9')
+    source=(ROOT/'dashboard_v7.html').read_text(encoding='utf-8')
     css=source[:source.index('</style>')+8]
     source=source[source.index('<script>')+8:source.index('</script>')]
     # The entire public artifact is generated from a temporary ledger, never a live snapshot.
@@ -107,7 +108,7 @@ document.getElementById('lang').onclick=()=>{
 };
 '''
     img=base64.b64encode(poster).decode('ascii')
-    return css.replace('<title>AUTOVEST V7.9 Local</title>',"""<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'"><title>AUTOVEST | Mobile Office</title>""")+CSS+f'''
+    return re.sub(r'<title>[^<]*</title>',"""<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'"><title>AUTOVEST | Mobile Office</title>""",css,count=1)+CSS+f'''
 <header class="top"><div><h1>AUTOVEST AI CAPITAL</h1><p class="kicker" id="mode">手机预览 · 合成演示</p></div><button id="lang">English</button></header>
 <div class="mobile"><p class="mobile-demo" id="mobileNotice">仅合成演示 · 没有真实行情、模型调用或账户连接。</p>
 <div id="preview">

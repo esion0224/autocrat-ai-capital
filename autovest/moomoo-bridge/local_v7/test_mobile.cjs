@@ -54,3 +54,10 @@ assert(nodes.error.textContent.includes('cannot run 3D'));
 contextEnabled=true;nodes.enter.onclick();assert(!nodes.main.hidden&&nodes.preview.hidden);
 assert.equal(nodes.error.textContent,'');nodes.back.onclick();
 console.log('PASS: no-script image, 14 roles, reduced canvas, manual replay, activity simulation, rotation/zoom, English, safe close, canvas failure fallback, no network');
+// The shared dashboard displays worker health when present; the public fixture has none.
+read("last.service_health={paper:{state:'STALLED',age_seconds:301,timeout_seconds:300}}");
+nodes.enter.onclick();
+assert(find(nodes.main,n=>n.textContent.includes('Heartbeat stalled')).length);
+assert(find(nodes.main,n=>n.textContent.includes('Stale data is blocked')).length);
+nodes.back.onclick();
+console.log('PASS: shared dashboard heartbeat timeout and stale-data warning');

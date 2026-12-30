@@ -5,7 +5,7 @@ echo The paper ledger never submits brokerage orders.
 echo Confirm that OpenD is ready before continuing.
 pause
 python -m unittest -q || goto fail
-python bridge_v7.py --connect-opend
+python start_local.py --connect-opend
 pause
 exit /b
 :fail

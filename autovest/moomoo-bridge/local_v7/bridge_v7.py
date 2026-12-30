@@ -1,6 +1,8 @@
 import paper
 import runtime
 import model_router
+import os
+from health_monitor import HealthMonitor
 import argparse
 import json, math, time, threading, secrets, webbrowser
 from datetime import datetime, timezone
@@ -12,6 +14,10 @@ SYMBOLS=['US.INTC','US.NVDA','US.AMD','US.TSLA','US.PLTR']
 TOKEN=secrets.token_urlsafe(32)
 STATE={'source':'OFFLINE','status':'offline','updated':None,'quotes':[],'accounts':{},'paper':None,'analysis':{},'options':{},'error':None}
 LOCK=threading.Lock()
+HEALTH=HealthMonitor()
+QUOTE_MAX_AGE=90
+ACCOUNT_MAX_AGE=90
+WATCHDOG_EXIT=75
 def clean(v):
     if hasattr(v,'item'): v=v.item()
     if isinstance(v,float) and not math.isfinite(v): return None
@@ -23,9 +29,26 @@ def rows(result,fields):
     return [{k:clean(row[k]) for k in fields if k in row} for row in d.to_dict('records')]
 def publish(**data):
     with LOCK: STATE.update(data)
+def valid_age(timestamp, now, limit):
+    return (type(timestamp) in (int,float) and math.isfinite(timestamp)
+            and 0 <= now-timestamp <= limit)
+
 def snapshot():
     with LOCK: s=dict(STATE)
-    if s['status']=='connected' and (s['updated'] is None or not 0<=time.time()-s['updated']<=90): s['status']='stale'
+    now=time.time()
+    service=HEALTH.status()
+    s['service_health']=service
+    quote_stalled=service.get('quotes',{}).get('state')=='STALLED'
+    quote_fresh=s.get('status')=='connected' and valid_age(s.get('updated'),now,QUOTE_MAX_AGE)
+    if quote_stalled or not quote_fresh:
+        if quote_stalled: s['status']='worker_stalled'
+        elif s.get('status')=='connected': s['status']='stale'
+        s['quotes']=[]
+        s['accounts']={}
+        s['accounts_updated']=None
+    elif not valid_age(s.get('accounts_updated'),now,ACCOUNT_MAX_AGE):
+        s['accounts']={}
+        s['accounts_updated']=None
     return s
 LOCAL=Path.home()/'.autovest-v7'
 FIELDS=['code','update_time','last_price','volume','bid_price','ask_price','bid_vol','ask_vol',
@@ -39,6 +62,7 @@ def read_local(name):
     return data
 
 def poll(q,t,envs):
+    HEALTH.mark('quotes','READING_QUOTES')
     specs=read_local('contracts.json')
     quotes=rows(q.get_market_snapshot(SYMBOLS),FIELDS)
     extra=[k for k,v in specs.items() if k.startswith('US.') and k not in SYMBOLS and v.get('authorized') is True]
@@ -46,13 +70,14 @@ def poll(q,t,envs):
     if extra:
         try: quotes+=rows(q.get_market_snapshot(extra),FIELDS)
         except Exception: pass
-    publish(source='MOOMOO_READ_ONLY',status='connected',updated=time.time(),quotes=quotes,accounts={},error=None)
+    publish(source='MOOMOO_READ_ONLY',status='connected',updated=time.time(),quotes=quotes,accounts={},accounts_updated=None,error=None)
     if t is None: return
+    HEALTH.mark('quotes','READING_ACCOUNTS')
     try:
         accounts=balances(t,envs)
-        publish(accounts=accounts)
+        publish(accounts=accounts,accounts_updated=time.time())
     except Exception:
-        publish(error='Account query failed')
+        publish(accounts={},accounts_updated=None,error='Account query failed')
 
 def balances(t,envs):
     accounts=rows(t.get_acc_list(),['trd_env','acc_status','acc_id'])
@@ -66,12 +91,18 @@ def balances(t,envs):
         out[label]={'funds':funds,'positions':pos}
     return out
 def worker(read_accounts=False):
-    from moomoo import OpenQuoteContext
-    if read_accounts:
-        from moomoo import OpenSecTradeContext,TrdMarket,SecurityFirm,TrdEnv
+    try:
+        from moomoo import OpenQuoteContext
+        if read_accounts:
+            from moomoo import OpenSecTradeContext,TrdMarket,SecurityFirm,TrdEnv
+    except Exception as exc:
+        publish(status='disconnected',quotes=[],accounts={},accounts_updated=None,updated=None,error=type(exc).__name__)
+        HEALTH.mark('quotes','IMPORT_FAILED')
+        return
     while True:
         q=t=None
         try:
+            HEALTH.mark('quotes','CONNECTING')
             q=OpenQuoteContext(host=HOST,port=11111)
             envs=[]
             if read_accounts:
@@ -79,9 +110,11 @@ def worker(read_accounts=False):
                 envs=[('REAL',TrdEnv.REAL),('SIMULATE',TrdEnv.SIMULATE)]
             while True:
                 poll(q,t,envs)
+                HEALTH.mark('quotes','WAITING')
                 time.sleep(INTERVAL)
         except Exception as exc:
-            publish(status='disconnected',error=type(exc).__name__)
+            publish(status='disconnected',updated=None,quotes=[],accounts={},accounts_updated=None,error=type(exc).__name__)
+            HEALTH.mark('quotes','RECONNECTING')
             print('Read failure:',type(exc).__name__,flush=True)
         finally:
             for c in (q,t):
@@ -138,16 +171,20 @@ def paper_worker():
     delay=5
     while True:
         try:
+            HEALTH.mark('paper','CHECKING')
             if checked is None:
                 checked=runtime.startup(path,'LOCAL_PAPER')
             supervisor_step(path,checked)
+            HEALTH.mark('paper','WAITING')
             delay=5
             time.sleep(15)
         except runtime.AuditError:
+            HEALTH.mark('paper','AUDIT_HALT')
             publish(paper={'error':'Audit integrity failed; simulation halted'},
                     scheduler={'status':'AUDIT_HALT','mode':'LOCAL_PAPER','retry':False})
             return
         except Exception as exc:
+            HEALTH.mark('paper','RECOVERING')
             logged=runtime.record_fault(path,type(exc).__name__)
             publish(paper={'error':'Simulation paused; recovering'},
                     scheduler={'status':'RECOVERING','mode':'LOCAL_PAPER',
@@ -155,8 +192,27 @@ def paper_worker():
             time.sleep(delay)
             delay=min(delay*2,60)
 
+def watchdog_check(terminate=os._exit):
+    # Deliberate audit halt is never cleared by an automatic restart.
+    if HEALTH.status().get('paper',{}).get('state')=='AUDIT_HALT':
+        return False
+    stalled=HEALTH.stalled()
+    if not stalled:
+        return False
+    # Never reuse stale snapshots after loss of a worker. SQLite transactions
+    # roll back on process exit; supervisor restarts only a bounded number of times.
+    publish(status='worker_stalled',updated=None,quotes=[],accounts={},accounts_updated=None,
+            scheduler={'status':'RECOVERING','mode':'LOCAL_PAPER','retry':True})
+    print('Watchdog: worker stalled:',','.join(stalled),flush=True)
+    terminate(WATCHDOG_EXIT)
+    return True
+
+def watchdog_loop():
+    while not watchdog_check():
+        time.sleep(5)
+
 def main():
-    parser=argparse.ArgumentParser(description='AUTOVEST V7.8 paper-only local service')
+    parser=argparse.ArgumentParser(description='AUTOVEST V7.10 paper-only local service')
     parser.add_argument('--connect-opend',action='store_true',help='Explicitly connect to local OpenD, read-only quotes')
     parser.add_argument('--read-accounts',action='store_true',help='Optional local read-only account display; requires --connect-opend')
     parser.add_argument('--no-browser',action='store_true')
@@ -168,10 +224,13 @@ def main():
     LOCAL.mkdir(mode=0o700,exist_ok=True)
     server=ThreadingHTTPServer((HOST,PORT),Handler)
     if args.connect_opend:
+        HEALTH.enable('quotes',180)
         publish(status='connecting',source='MOOMOO_READ_ONLY')
         threading.Thread(target=worker,args=(args.read_accounts,),daemon=True).start()
+    HEALTH.enable('paper',300)
     threading.Thread(target=paper_worker,daemon=True).start()
-    print('AUTOVEST V7.8 paper only; Ctrl+C to stop',flush=True)
+    threading.Thread(target=watchdog_loop,daemon=True).start()
+    print('AUTOVEST V7.10 paper only; Ctrl+C to stop',flush=True)
     print(f'http://{HOST}:{PORT}/{TOKEN}',flush=True)
     if not args.no_browser:
         webbrowser.open(f'http://{HOST}:{PORT}/{TOKEN}')
