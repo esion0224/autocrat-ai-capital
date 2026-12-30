@@ -1,16 +1,21 @@
-<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AUTOVEST V7.5 Local</title><style>body{background:#081429;color:#eee;font:16px system-ui;margin:24px}h1,h2{color:#d4af37}section{background:#11244a;padding:18px;margin:16px 0;border-radius:12px;overflow:auto}table{border-collapse:collapse;width:100%}td,th{padding:8px;text-align:left;border-bottom:1px solid #526078}button{padding:8px}pre{white-space:pre-wrap}.office{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.desk{border:1px solid #405677;border-radius:10px;padding:14px;background:#0c1930;box-shadow:0 5px 0 #050d1b}.desk strong{display:block;color:#e7c477;margin-bottom:6px}.desk p{font-size:13px;margin:6px 0;color:#abbdd7}.approve{color:#5de3a4}.hold{color:#e9be74}.office-view{background:#0a1427;border:1px solid #3d567b;border-radius:14px;overflow:hidden}.office-canvas{display:block;width:100%;height:auto;cursor:pointer}.office-controls{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;gap:12px;flex-wrap:wrap}.office-controls button,.desk{cursor:pointer;color:#edf2f9}.office-controls button{background:#1b304d;border:1px solid #7e98b5;border-radius:7px}.office-legend{font-size:12px;color:#b8c7da}.office-detail{margin:12px 0;padding:12px 16px;border:1px solid #405677;border-radius:9px;background:#0c1930}.office-detail h3{color:#e6c481;margin:0 0 8px}.office-detail p{overflow-wrap:anywhere;font-size:13px}.desk{text-align:left;font:inherit;min-width:0}.desk:focus-visible,.office-controls button:focus-visible{outline:2px solid #e6c481}.metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.metric{background:#0c1930;border:1px solid #405677;border-radius:8px;padding:12px;overflow-wrap:anywhere}.metric strong{display:block;color:#e7c477;margin-top:8px}td{overflow-wrap:anywhere}@media(max-width:550px){body{margin:12px}section{padding:12px}}.office-view{overflow:auto}.office-controls{position:sticky;left:0}.office-canvas{max-width:none}@media(max-width:700px){body{margin:6px}section{padding:8px}.office-controls{padding:6px;gap:5px}.office-controls button{min-height:40px}}</style><h1>AUTOVEST AI CAPITAL · V7.5 Local</h1><button id="lang">English</button><p id="status"></p><main id="main"></main><script>
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AUTOVEST V7.6 Local</title><style>body{background:#081429;color:#eee;font:16px system-ui;margin:24px}h1,h2{color:#d4af37}section{background:#11244a;padding:18px;margin:16px 0;border-radius:12px;overflow:auto}table{border-collapse:collapse;width:100%}td,th{padding:8px;text-align:left;border-bottom:1px solid #526078}button{padding:8px}pre{white-space:pre-wrap}.office{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.desk{border:1px solid #405677;border-radius:10px;padding:14px;background:#0c1930;box-shadow:0 5px 0 #050d1b}.desk strong{display:block;color:#e7c477;margin-bottom:6px}.desk p{font-size:13px;margin:6px 0;color:#abbdd7}.approve{color:#5de3a4}.hold{color:#e9be74}.office-view{background:#0a1427;border:1px solid #3d567b;border-radius:14px;overflow:hidden}.office-canvas{display:block;width:100%;height:auto;cursor:pointer}.office-controls{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;gap:12px;flex-wrap:wrap}.office-controls button,.desk{cursor:pointer;color:#edf2f9}.office-controls button{background:#1b304d;border:1px solid #7e98b5;border-radius:7px}.office-legend{font-size:12px;color:#b8c7da}.office-detail{margin:12px 0;padding:12px 16px;border:1px solid #405677;border-radius:9px;background:#0c1930}.office-detail h3{color:#e6c481;margin:0 0 8px}.office-detail p{overflow-wrap:anywhere;font-size:13px}.desk{text-align:left;font:inherit;min-width:0}.desk:focus-visible,.office-controls button:focus-visible{outline:2px solid #e6c481}.metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.metric{background:#0c1930;border:1px solid #405677;border-radius:8px;padding:12px;overflow-wrap:anywhere}.metric strong{display:block;color:#e7c477;margin-top:8px}td{overflow-wrap:anywhere}@media(max-width:550px){body{margin:12px}section{padding:12px}}.office-view{overflow:auto}.office-controls{position:sticky;left:0}.office-canvas{max-width:none}@media(max-width:700px){body{margin:6px}section{padding:8px}.office-controls{padding:6px;gap:5px}.office-controls button{min-height:40px}}</style><h1>AUTOVEST AI CAPITAL · V7.6 Local</h1><button id="lang">English</button><p id="status"></p><main id="main"></main><script>
 let officeAngle=0,officeSelection='ceo';
 const employeeNames={news:'新闻',earnings:'财报',technical:'技术',options:'期权',macro:'宏观',intelligence:'情报',quant:'量化',cio:'投资官',cro:'风控官',cfo:'财务官',cto:'技术官',compliance:'合规官',ceo:'执行官',trader:'模拟交易员'};
 const seats=[
- ['ceo',285,178],['cio',116,411],['news',265,411],['macro',414,411],
- ['earnings',116,559],['technical',265,559],['intelligence',414,559],
- ['cro',794,476],['cfo',938,476],['compliance',1082,476],
- ['options',175,776],['trader',370,776],['cto',842,776],['quant',1034,776]
+ ['ceo',285,178],['cio',94,411],['news',211,411],['macro',328,411],
+ ['earnings',94,559],['technical',211,559],['intelligence',328,559],
+ ['cro',794,411],['cfo',938,411],['compliance',1082,411],
+ ['options',94,766],['trader',211,766],['cto',752,766],['quant',869,766]
 ];
+const reserved=[
+ ['R1',445,411],['R2',445,559],['C1',841,559],['C2',1038,559],
+ ['T1',328,766],['T2',445,766],['D1',986,766],['D2',1103,766]
+];
+const boardSeats=Array.from({length:22},(_,i)=>[714+(i%11)*40,i<11?126:236]);
 let enlarged=false,replayAt=-1,animation=0,seenMeeting='',pausedAt=null;
 function journey(i){
  const [role,x,y]=seats[i],gx=i===0?546:x<600?556:644;
- const tx=731+(i%7)*61,ty=i<7?126:236;
+ const [tx,ty]=boardSeats[(i<7?2:13)+i%7];
  const path=[[x,y],[x,y+26],[gx,y+26],[gx,265],[689,265],[689,ty],[tx,ty]];
  return path.filter((p,j)=>!j||p[0]!==path[j-1][0]||p[1]!==path[j-1][1])
 }
@@ -67,20 +72,27 @@ function officeScene(canvas,tasks,selectRole){
   
   function zone(x,y,a,b,t){room(flip?w-x-a:x,y,a,b,t)}
   zone(24,18,548,261,tr('CEO 独立办公室','CEO OFFICE'));
-  zone(628,18,548,261,tr('会议室 · 14 席','BOARDROOM · 14'));
-  zone(24,296,495,296,tr('投资研究部 · 6 席','RESEARCH · 6'));
-  zone(681,296,495,296,tr('风控合规部 · 3 席','RISK & CONTROL · 3'));
-  zone(24,612,495,215,tr('交易部 · 2 席','TRADING · 2'));
-  zone(681,612,495,215,tr('技术数据部 · 2 席','TECH & DATA · 2'));
-  for(const [x,y] of [[570,246],[632,246],[516,418],[516,565],[683,485],[516,778],[683,778]])box(px(x)-8,y-7,16,43,1,'#f9f0df');
-  for(const [x,y] of [[66,88],[523,81],[1145,80],[720,359],[1140,560],[485,675],[715,675],[484,350],[1101,361],[70,683],[1135,693]])plant(px(x),y);
+  zone(628,18,548,261,tr('会议室 · 22 席','BOARDROOM · 22'));
+  zone(24,296,495,296,tr('投资研究部 · 6 + 2 预留','RESEARCH · 6 + 2'));
+  zone(681,296,495,296,tr('风控合规部 · 3 + 2 预留','RISK & CONTROL · 3 + 2'));
+  zone(24,612,495,215,tr('交易部 · 2 + 2 预留','TRADING · 2 + 2'));
+  zone(681,612,495,215,tr('技术数据部 · 2 + 2 预留','TECH & DATA · 2 + 2'));
+  for(const [x,y] of [[570,246],[632,246],[516,418],[516,565],[683,418],[516,778],[683,778]])box(px(x)-8,y-7,16,43,1,'#f9f0df');
+  for(const [x,y] of [[66,88],[523,81],[1145,80],[719,531],[1140,531],[65,234]])plant(px(x),y);
   box(px(109)-40,119,80,121,17,'#9f805f');for(let i=0;i<3;i++)box(px(109)-39,111+i*40,78,39,9,'#fff2da');
   box(px(430)-48,114,96,63,6,'#162c42');text('A',px(430),160,36,'#e5bd74');
-  for(let i=0;i<14;i++)box(px(731+(i%7)*61)-20,i<7?99:215,40,40,9,'#b39773');
+  for(const [x,y] of boardSeats)box(px(x)-17,y-21,34,34,8,'#b39773');
   box(px(914)-219,147,438,71,32,'#77472f');box(px(914)-219,141,438,69,32,'#ab7048');
   box(px(914)-209,149,418,52,25,'#945d3b');text('AUTOVEST',px(914),182,19,'#ffdda5');
-  for(let j=0;j<7;j++)for(const y of [151,190])box(px(731+j*61)-10,y,20,10,2,'#fae4c3');
-  for(const [id,x,y] of seats){desk(px(x),y-55,id==='ceo'?179:119);box(px(x)-20,y-9,40,33,10,'#394454')}
+  for(let j=0;j<11;j++)for(const y of [151,190])box(px(714+j*40)-10,y,20,10,2,'#fae4c3');
+  for(const [id,x,y] of seats){desk(px(x),y-55,id==='ceo'?179:103);box(px(x)-20,y-9,40,33,10,'#394454')}
+  for(const [code,xx,y] of reserved){
+   const x=px(xx);
+   box(x-51,y-50,103,50,6,'#a28a70');box(x-51,y-55,103,48,6,'#c9ab88');
+   box(x-34,y-70,68,36,5,'#435660');text('+',x,y-44,24,'#b3eee3');
+   box(x-18,y-28,36,9,3,'#f7e4cb');box(x-19,y-5,38,28,9,'#748a88');
+   box(x-39,y+16,78,23,6,'#22665e');text(tr('预留 ','Open ')+code,x,y+33,15);
+  }
   box(528,766,144,55,8,'#182e44');text('AUTOVEST',600,801,19,'#efc882');
   const stage=playing?(sec<3?tr('工位审核','Review'):sec<9?tr('前往会议室','To meeting'):sec<12?tr('汇报结果','Briefing'):tr('返回工位','Returning')):tr('固定工位','Desks');
   box(525,373,150,88,12,'#162b40');text(playing?tr('任务回放','Replay'):tr('岗位分布','Layout'),600,405,19,'#edc782');text(stage,600,437,18);
@@ -119,10 +131,11 @@ function officeScene(canvas,tasks,selectRole){
 function renderOffice(s,m){
  const office=el('section','',m),o=s.office||{},lastMeeting=o.latest,roles=lastMeeting?.tasks||[],ad=s.advisory||{};
  el('h2',tr('AI Office · 部门协作','AI Office · Department workflow'),office);
+ el('p',tr('22 个工位 · 14 名员工 · 8 个预留位（绿色＋）','22 desks · 14 roles · 8 reserved (+)'),office);
  el('p',tr('点击员工查看任务。移动按已保存的会议顺序回放，时间经过压缩。无会议记录时显示待命。','Select a role to inspect it. Movement replays committed reviews in compressed time. No meeting means idle.'),office);
  el('p',tr('上次会议：','Last meeting: ')+fmt(lastMeeting?.started_utc)+' | '+fmt(lastMeeting?.decision)+' | '+fmt(lastMeeting?.gate),office);
  const view=el('div','',office);view.className='office-view';
- const canvas=el('canvas','',view);canvas.width=1800;canvas.height=1305;canvas.className='office-canvas';canvas.setAttribute('aria-label',tr('14名员工办公位置','Office layout for 14 roles'));
+ const canvas=el('canvas','',view);canvas.width=1800;canvas.height=1305;canvas.className='office-canvas';canvas.setAttribute('aria-label',tr('14 名员工和 8 个预留工位','14 roles and 8 reserved desks'));
  const controls=el('div','',view);controls.className='office-controls';
  const rotate=el('button',tr('切换视角','Switch side'),controls);
  const replay=el('button',tr('回放会议','Replay'),controls);

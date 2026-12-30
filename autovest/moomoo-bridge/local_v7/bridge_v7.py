@@ -146,7 +146,7 @@ def paper_worker():
             delay=min(delay*2,60)
 
 def main():
-    parser=argparse.ArgumentParser(description='AUTOVEST V7.5 paper-only local service')
+    parser=argparse.ArgumentParser(description='AUTOVEST V7.6 paper-only local service')
     parser.add_argument('--connect-opend',action='store_true',help='Explicitly connect to local OpenD, read-only quotes')
     parser.add_argument('--read-accounts',action='store_true',help='Optional local read-only account display; requires --connect-opend')
     parser.add_argument('--no-browser',action='store_true')
@@ -161,7 +161,7 @@ def main():
         publish(status='connecting',source='MOOMOO_READ_ONLY')
         threading.Thread(target=worker,args=(args.read_accounts,),daemon=True).start()
     threading.Thread(target=paper_worker,daemon=True).start()
-    print('AUTOVEST V7.5 paper only; Ctrl+C to stop',flush=True)
+    print('AUTOVEST V7.6 paper only; Ctrl+C to stop',flush=True)
     print(f'http://{HOST}:{PORT}/{TOKEN}',flush=True)
     if not args.no_browser:
         webbrowser.open(f'http://{HOST}:{PORT}/{TOKEN}')

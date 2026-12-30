@@ -1,5 +1,5 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
-const content=fs.readFileSync('office_preview_v75.html','utf8');
+const content=fs.readFileSync('office_preview_v76.html','utf8');
 const script=content.match(/<script>([\s\S]*?)<\/script>/)[1];
 let operations=[];
 class Element{
@@ -53,3 +53,11 @@ now+=10000;operations=[];frame(now);
 assert(operations.some(o=>o[0]==='fillText'&&o[1]==='Desks'));
 read('last.office.latest=null;render()');assert.equal(read('replayAt'),-1);
 console.log('PASS: 14 unique routes, timed meeting, refresh, pause, return to desks, idle');
+assert.equal(read('seats.length'),14);
+assert.equal(read('reserved.length'),8);
+assert.equal(read('new Set([...reserved,...seats].map(s=>s.slice(1).join())).size'),22);
+assert.equal(read('new Set(boardSeats.map(p=>p.join())).size'),22);
+assert(read('seats.every((s,i)=>boardSeats.some(b=>b.join()===journey(i).at(-1).join()))'));
+assert(read('reserved.every(([r])=>!(r in employeeNames))'));
+assert.equal(find(nodes.main,n=>n.className==='desk').length,14);
+console.log('PASS: 14 staffed, 8 reserved, 22 conference chairs, no extra votes');
