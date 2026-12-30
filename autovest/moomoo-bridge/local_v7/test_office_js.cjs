@@ -16,6 +16,19 @@ const doc={documentElement:{},getElementById:k=>nodes[k],createElement:t=>new El
 const root={clearTimeout,document:doc,fetch:()=>{throw Error('Offline preview made network request')},setInterval:()=>{throw Error('Unexpected network polling')},console,Date,Math};
 vm.createContext(root);vm.runInContext(script,root);
 function find(n,p){let a=p(n)?[n]:[];for(let c of n.children)a.push(...find(c,p));return a}
+// V7.18: dedicated synthetic preview must show real fixture ledger fills,
+// never treat approval draft or model activity as a completed fill.
+assert(find(nodes.main,n=>n.className==='approval-center execution-center').length===1);
+const execPanel=find(nodes.main,n=>n.className==='approval-center execution-center')[0];
+assert(find(execPanel,n=>n.textContent.includes('Synthetic execution test')||n.textContent.includes('合成测试成交')).length);
+assert(find(execPanel,n=>n.textContent==='Paper buy'||n.textContent==='模拟买入').length===1);
+assert(find(execPanel,n=>n.textContent==='Paper sell'||n.textContent==='模拟卖出').length===1);
+console.log('PASS: paper execution view displays committed fixture buy/sell records');
+assert.equal(nodes.main.children.filter(n=>n.className==='chair-pane'&&!n.hidden).length,1);
+vm.runInContext("switchChairTab('staff');render()",root);
+assert.equal(vm.runInContext("activeChairTab",root),'staff');
+assert.equal(vm.runInContext("chairPanes.staff.hidden",root),false);
+vm.runInContext("switchChairTab('home')",root);
 assert.equal(find(nodes.main,n=>n.className==='desk').length,14);
 assert.equal(find(nodes.main,n=>n.className==='office-canvas').length,1);
 assert(operations.some(o=>o[0]==='fillText'&&o[1]==='CEO 独立办公室'));

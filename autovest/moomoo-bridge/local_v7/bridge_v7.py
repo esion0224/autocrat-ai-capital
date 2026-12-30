@@ -204,6 +204,7 @@ def dashboard_snapshot():
     meeting=(state.get('office') or {}).get('latest')
     if (state.get('scheduler') or {}).get('status') in ('AUDIT_HALT','RECOVERING','CLOCK_ROLLBACK') or state.get('service_health',{}).get('paper',{}).get('state') in ('STALLED','AUDIT_HALT','RECOVERING'):
         state['daily_operations']=None
+        state['execution']=None
         state['inbox']=None
         state['advisory']={'status':'ADVISORY_UNAVAILABLE','notes':[],'reserved_today':0}
     elif meeting:
@@ -353,7 +354,7 @@ def watchdog_loop():
         time.sleep(5)
 
 def main():
-    parser=argparse.ArgumentParser(description='AUTOVEST V7.17 paper-only local service')
+    parser=argparse.ArgumentParser(description='AUTOVEST V7.18 paper-only local service')
     parser.add_argument('--connect-opend',action='store_true',help='Explicitly connect to local OpenD, read-only quotes')
     parser.add_argument('--read-accounts',action='store_true',help='Optional local read-only account display; requires --connect-opend')
     parser.add_argument('--no-browser',action='store_true')
@@ -376,7 +377,7 @@ def main():
     threading.Thread(target=watchdog_loop,daemon=True).start()
     advisory=ManagedAdvisory(LOCAL,HEALTH,advisory_input) if args.local_advisory else None
     if advisory:advisory.start()
-    print('AUTOVEST V7.17 paper only; Ctrl+C to stop',flush=True)
+    print('AUTOVEST V7.18 paper only; Ctrl+C to stop',flush=True)
     print(f'http://{HOST}:{PORT}/{TOKEN}',flush=True)
     if not args.no_browser:
         webbrowser.open(f'http://{HOST}:{PORT}/{TOKEN}')

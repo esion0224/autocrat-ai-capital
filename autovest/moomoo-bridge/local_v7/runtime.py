@@ -18,6 +18,7 @@ import workforce
 import approvals
 import operations_report
 import inbox
+import execution_view
 
 GENESIS='0'*64
 MODES={'LOCAL_PAPER','SYNTHETIC_DEMO'}
@@ -253,7 +254,8 @@ def result(db,state,now,status,extra=None):
             'approvals':{**approvals.projection(db,now,get_meta(db,'chairman_review_only')=='1'),
                          'pending_total':operations_report.pending(db,now)},
             'daily_operations':operations_report.project(db,now),
-            'inbox':inbox.project(db,now)}
+            'inbox':inbox.project(db,now),
+            'execution':execution_view.project(db,state)}
 
 def run_tick(path,snap,contracts,config,*,mode='LOCAL_PAPER',now=None,fault_hook=None):
     """One atomic timestamp slot, deterministic idempotency across restarts.
@@ -296,6 +298,11 @@ def run_tick(path,snap,contracts,config,*,mode='LOCAL_PAPER',now=None,fault_hook
                 audit['chairman_review_only']=True
                 if audit.get('mode')=='PAPER_ONLY':audit['mode']='CHAIRMAN_REVIEW'
                 meeting=None  # No simulator entry from an approval draft, even after decision.
+            audit['execution_config']={
+                'auto_enabled':isinstance(config,dict) and config.get('local_paper_auto') is True,
+                'chairman_only':review_only,
+                'authorized_contracts':sum(1 for v in specs.values() if isinstance(v,dict)
+                                             and v.get('authorized') is True)}
             audit['runtime_gate']=gate
             audit['session']=sessions.check(config if isinstance(config,dict) else {},now)
             state['committee']=audit
