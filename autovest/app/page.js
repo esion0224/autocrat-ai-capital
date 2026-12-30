@@ -36,7 +36,7 @@ export default function Page(){
       {tab==='meet'&&<Meeting staff={s.staff} t={t} lang={s.lang}/>}
       {tab==='trade'&&<Trading book={s.book} setBook={set('book')} prices={s.prices} tick={tick} limits={s.limits} t={t}/>}
       {tab==='risk'&&<Risk limits={s.limits} setLimits={set('limits')} t={t}/>}
-      {tab==='office'&&<Office3D staff={s.staff} t={t}/>}
+      {tab==='office'&&<><section className="card"><a href="/mobile-office.html" style={{display:'inline-block',padding:'12px',color:'#e6c078',border:'1px solid #e6c078',borderRadius:10}}>{t('Open mobile office (synthetic demo)','打开手机版办公室（合成演示）')}</a></section><Office3D staff={s.staff} t={t}/></>}
       {tab==='settings'&&<section className="card">
         <p>{t('Keys are set in Vercel environment variables and stay on the server.','密钥在 Vercel 环境变量中设置，仅保存在服务器。')}</p>
         {[['ai',t('AI provider','AI 服务')],['accessCode',t('Access code','访问码')],['supabase',t('Supabase connection','Supabase 连接')]].map(([k,l])=><p key={k}>{l}: <b>{status?.[k]?t('Ready','就绪'):t('Not configured','未配置')}</b></p>)}
