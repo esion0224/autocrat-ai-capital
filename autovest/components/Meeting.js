@@ -1,15 +1,28 @@
 'use client';
-import {useState} from 'react';
+import {useState,useRef} from 'react';
+import {beginMeeting,finishMeeting} from '../lib/operations.mjs';
 import {ROLES} from '../lib/data';
-export default function Meeting({staff,t,lang}){
+export default function Meeting({staff,t,lang,onActivity}){
   const [topic,setTopic]=useState(''),[code,setCode]=useState(''),[skip,setSkip]=useState([]),[out,setOut]=useState(null),[busy,setBusy]=useState(false),[symbol,setSymbol]=useState(''),[history,setHistory]=useState(null);
+  const requestLock=useRef(false);
   const pool=ROLES.filter(r=>staff.find(s=>s.id===r.id)?.active);
   const ids=pool.map(r=>r.id).filter(id=>!skip.includes(id));
   async function run(){
-    setBusy(true);setOut(null);
-    try{const res=await fetch('/api/meeting',{method:'POST',headers:{'content-type':'application/json','x-access-code':code},body:JSON.stringify({topic,ids,lang,symbol:symbol.trim().toUpperCase()})});
-      setOut(await res.json());}catch{setOut({error:t('Network error. Try again.','网络错误，请重试。')});}
-    setBusy(false);
+    if(requestLock.current||busy||!code||!topic.trim()||!ids.length)return;
+    requestLock.current=true;setBusy(true);setOut(null);
+    const operation=beginMeeting(ids);onActivity?.(operation);
+    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),125000);
+    let response=null,httpOK=false;
+    try{
+      const res=await fetch('/api/meeting',{method:'POST',signal:ctrl.signal,headers:{'content-type':'application/json','x-access-code':code},body:JSON.stringify({topic,ids,lang,symbol:symbol.trim().toUpperCase()})});
+      httpOK=res.ok;response=await res.json().catch(()=>({error:t('Invalid meeting response','会议响应格式错误')}));
+      if(!httpOK&&!response?.error)response={error:t('Meeting request failed','会议请求失败')};
+      setOut(response);
+    }catch(e){
+      response={error:e?.name==='AbortError'?t('Meeting timed out. Check history before retrying.','会议请求超时，请检查历史后再重试。'):t('Network error. Try again.','网络错误，请重试。')};setOut(response);
+    }finally{
+      clearTimeout(timer);requestLock.current=false;setBusy(false);onActivity?.(finishMeeting(operation,response,httpOK));
+    }
   }
   async function loadHistory(){setBusy(true);try{const r=await fetch('/api/history',{headers:{'x-access-code':code}});setHistory(await r.json());}catch{setHistory({error:'HISTORY_UNAVAILABLE'});}finally{setBusy(false);}}
   return <section>
@@ -24,4 +37,5 @@ export default function Meeting({staff,t,lang}){
     {history&&(history.error?<p>{history.error}</p>:history.meetings?.map(m=><details className="card" key={m.id}><summary>{m.created_at} · {m.symbol||''} · {m.topic}</summary>{m.stop_reason==='max_tokens'&&<mark>{t('Truncated','已截断')}</mark>}<p className="pre">{m.report}</p></details>))}
   </section>;
 }
+
 

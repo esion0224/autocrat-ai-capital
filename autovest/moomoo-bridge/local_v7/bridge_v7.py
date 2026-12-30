@@ -212,7 +212,7 @@ def watchdog_loop():
         time.sleep(5)
 
 def main():
-    parser=argparse.ArgumentParser(description='AUTOVEST V7.10 paper-only local service')
+    parser=argparse.ArgumentParser(description='AUTOVEST V7.11 paper-only local service')
     parser.add_argument('--connect-opend',action='store_true',help='Explicitly connect to local OpenD, read-only quotes')
     parser.add_argument('--read-accounts',action='store_true',help='Optional local read-only account display; requires --connect-opend')
     parser.add_argument('--no-browser',action='store_true')
@@ -230,7 +230,7 @@ def main():
     HEALTH.enable('paper',300)
     threading.Thread(target=paper_worker,daemon=True).start()
     threading.Thread(target=watchdog_loop,daemon=True).start()
-    print('AUTOVEST V7.10 paper only; Ctrl+C to stop',flush=True)
+    print('AUTOVEST V7.11 paper only; Ctrl+C to stop',flush=True)
     print(f'http://{HOST}:{PORT}/{TOKEN}',flush=True)
     if not args.no_browser:
         webbrowser.open(f'http://{HOST}:{PORT}/{TOKEN}')

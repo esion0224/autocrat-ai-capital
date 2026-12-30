@@ -22,3 +22,33 @@ table{width:100%;border-collapse:collapse}td{padding:8px 4px;border-bottom:1px s
 .pre{white-space:pre-wrap}mark{background:var(--gold);padding:2px 6px;align-self:start}
 
 .market-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.market label input{display:block;width:min(100%,320px)}.market-price{font-size:1.65rem;color:var(--gold);font-variant-numeric:tabular-nums}.market article{padding:12px 0;border-bottom:1px solid #38558c}.market article small{display:block;margin-top:4px}.market a{color:#f2d778;overflow-wrap:anywhere}.pre{overflow-wrap:anywhere}summary{cursor:pointer}button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #f2d778;outline-offset:2px}
+
+
+/* Company operations dashboard: visible before trading figures, responsive and accessible. */
+.operations{color:var(--text);margin-bottom:20px}
+.operations-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.operations-heading h2{margin:0;color:#f2d778;font-size:1.35rem}
+.operations-heading p{margin:4px 0 10px;color:#a9b9d1;font-size:.88rem;max-width:740px}
+.ops-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(116px,1fr));gap:8px;margin:10px 0}
+.ops-metrics>div{padding:12px;background:#142746;border:1px solid #2b4567;border-radius:10px}
+.ops-metrics span{font-size:.8rem;color:#b7c5d8;display:block}
+.ops-metrics b{font-size:1.7rem;color:#f2d778;display:block;font-variant-numeric:tabular-nums}
+.ops-session{display:grid;gap:4px;padding:12px;background:#132338;border:1px solid #3d5270;border-left:3px solid var(--gold);border-radius:8px;margin:12px 0;font-size:.94rem}
+.ops-session span,.ops-session small{color:#b8c7dc;overflow-wrap:anywhere}
+.ops-departments{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ops-department{background:#11223b;border:1px solid #314761;border-radius:12px;padding:12px;min-width:0}
+.ops-dept-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.ops-dept-head h3{margin:0;font-size:1rem;color:#f2d778}
+.ops-dept-head>span{font-size:.78rem;color:#b7c6d8}
+.ops-person{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid #2c4059;padding:10px 0;min-width:0}
+.ops-identity{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+.ops-identity strong{font-size:.9rem}
+.ops-identity small{color:#b8c8de}
+.ops-state{font-size:.75rem;padding:4px 8px;border-radius:12px;text-align:center;max-width:52%;overflow-wrap:anywhere;flex-shrink:0;color:#dce8fb;background:#293c56}
+.ops-state.running{color:#d6eaff;background:#235794}
+.ops-state.done{color:#c6fae5;background:#14563f}
+.ops-state.warn{color:#ffedbf;background:#674b20}
+.ops-link{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+.ops-link a{color:#f2d778;text-decoration:underline;min-height:44px;display:flex;align-items:center}
+.ops-link span{font-size:.8rem;color:#a9b9d1}
+@media(max-width:660px){.ops-departments{grid-template-columns:1fr}.ops-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.operations-heading button{width:100%}.ops-state{max-width:48%}}

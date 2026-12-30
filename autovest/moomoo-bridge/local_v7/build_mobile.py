@@ -98,7 +98,7 @@ launch.disabled=false;launch.onclick=openInteractive;back.onclick=closeInteracti
 document.getElementById('lang').onclick=()=>{
  zh=!zh; document.documentElement.lang=zh?'zh':'en';
  document.getElementById('lang').textContent=zh?'English':'中文';
- launch.textContent=tr('进入互动 3D','Open interactive 3D');
+ launch.textContent=tr('进入运营总览及 3D','Open operations and 3D');
  back.textContent=tr('返回办公室图片','Back to office image');
  document.getElementById('mobileNotice').textContent=tr('仅合成演示 · 没有真实行情、模型调用或账户连接。','Synthetic demo only · No live quotes, model calls or account connection.');
  document.getElementById('mode').textContent=entered?tr('互动 3D · 合成演示','Interactive 3D · Synthetic demo'):tr('手机预览 · 合成演示','Mobile preview · Synthetic demo');
@@ -114,7 +114,7 @@ document.getElementById('lang').onclick=()=>{
 <div id="preview">
 <figure class="hero"><img src="data:image/webp;base64,{img}" alt="AUTOVEST 三维办公室，CEO 办公室、四个部门及会议室" width="1680" height="1110"><figcaption id="caption">CEO 独立办公室 · 四个部门 · 22 席会议室</figcaption></figure>
 <div class="stats"><div><b>14</b><span id="employees">AI 岗位</span></div><div><b>8</b><span id="vacancies">预留位</span></div><div><b>22</b><span id="boardroom">会议席</span></div></div>
-<button id="enter" disabled>进入互动 3D</button><p id="error" role="status"></p>
+<button id="enter" disabled>进入运营总览及 3D</button><p id="error" role="status"></p>
 <details class="fold"><summary id="departments">查看部门及岗位</summary><p id="roster">CEO 1 · 投资研究 6+2 · 风控合规 3+2 · 交易 2+2 · 技术数据 2+2。</p></details>
 <p id="fallback" class="kicker">可直接查看图片。互动按钮无法启用时，请使用支持 JavaScript 的浏览器。</p>
 </div>
