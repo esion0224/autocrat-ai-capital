@@ -10,8 +10,8 @@ DEPS={
  'cro':('cio','quant','options'), 'cfo':('cio',), 'compliance':('cro','cfo','cto'),
  'trader':('cro','compliance'), 'ceo':('news','earnings','technical','macro','intelligence','options','quant','cio','cro','cfo','cto','compliance','trader')
 }
-DEPTS={r:'RESEARCH' for r in ('news','earnings','technical','macro','intelligence','quant','options')}
-DEPTS.update(cio='INVESTMENT',trader='INVESTMENT',cro='CONTROL',cfo='CONTROL',cto='CONTROL',compliance='CONTROL',ceo='EXECUTIVE')
+DEPTS={r:'RESEARCH' for r in ('news','earnings','technical','macro','intelligence','cio')}
+DEPTS.update(options='TRADING',trader='TRADING',cro='CONTROL',cfo='CONTROL',cto='TECH_DATA',quant='TECH_DATA',compliance='CONTROL',ceo='EXECUTIVE')
 LABELS={
  'news':'News analyst','earnings':'Earnings analyst','technical':'Technical analyst',
  'macro':'Macro analyst','intelligence':'Intelligence analyst','options':'Options analyst',

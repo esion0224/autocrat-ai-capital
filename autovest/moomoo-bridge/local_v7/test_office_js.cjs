@@ -1,5 +1,5 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
-const content=fs.readFileSync('office_preview_v74.html','utf8');
+const content=fs.readFileSync('office_preview_v75.html','utf8');
 const script=content.match(/<script>([\s\S]*?)<\/script>/)[1];
 let operations=[];
 class Element{
@@ -18,15 +18,38 @@ vm.createContext(root);vm.runInContext(script,root);
 function find(n,p){let a=p(n)?[n]:[];for(let c of n.children)a.push(...find(c,p));return a}
 assert.equal(find(nodes.main,n=>n.className==='desk').length,14);
 assert.equal(find(nodes.main,n=>n.className==='office-canvas').length,1);
-assert(operations.some(o=>o[0]==='fillText'&&o[1]==='CEO'));
-assert(operations.some(o=>o[0]==='fillText'&&o[1]==='CRO'));
+assert(operations.some(o=>o[0]==='fillText'&&o[1]==='CEO 独立办公室'));
+assert(operations.some(o=>o[0]==='fillText'&&o[1]==='风控官'));
 const office=()=>find(nodes.main,n=>n.className==='office-detail')[0];
 const desk=find(nodes.main,n=>n.className==='desk').find(n=>n.children[0].textContent==='风控官');
 desk.onclick();assert(office().children[0].textContent.includes('CRO'));
-const rotate=find(nodes.main,n=>n.tag==='button'&&n.textContent==='旋转视角')[0];
+const rotate=find(nodes.main,n=>n.tag==='button'&&n.textContent==='切换视角')[0];
 const old=JSON.stringify(operations.slice(-100));operations=[];rotate.onclick();assert.notEqual(JSON.stringify(operations.slice(-100)),old);
 nodes.lang.onclick();assert.equal(doc.documentElement.lang,'en');
 assert(find(nodes.main,n=>n.tag==='h2'&&n.textContent.includes('Department workflow')).length===1);
 console.log('PASS: isolated static preview; 14 desks, canvas calls, selection, rotation, language; no polling');
 assert(find(nodes.main,n=>n.textContent.includes('Effective · SG')).length);
 assert(find(nodes.main,n=>n.textContent.includes('12-29 22:30 → 12-30 05:00')).length);
+let now=100,frame;
+root.performance={now:()=>now};
+root.requestAnimationFrame=fn=>{frame=fn;return 1};
+root.cancelAnimationFrame=()=>{frame=null};
+const click=name=>find(nodes.main,n=>n.tag==='button'&&n.textContent===name)[0].onclick();
+const read=code=>vm.runInContext(code,root);
+const points=t=>read('seats.map((s,i)=>travel(journey(i),'+t+'))');
+const unique=t=>new Set(points(t).map(p=>p.join(':'))).size;
+assert.equal(unique(0),14);assert.equal(unique(1),14);
+for(let i=0;i<14;i++){
+ const path=read('journey('+i+')');
+ assert(path.every(([x,y],j)=>!j||path[j-1][0]===x||path[j-1][1]===y));
+ assert(path.at(-1)[0]>685&&path.at(-1)[1]<260);
+}
+click('Replay');assert(frame);now+=10000;operations=[];frame(now);
+assert(operations.some(o=>o[0]==='fillText'&&o[1]==='Briefing'));
+const start=read('replayAt');read('render()');assert.equal(start,read('replayAt'));
+click('Pause / resume');assert.equal(read('pausedAt'),now);now+=3000;
+click('Pause / resume');assert.equal(read('replayAt'),start+3000);
+now+=10000;operations=[];frame(now);
+assert(operations.some(o=>o[0]==='fillText'&&o[1]==='Desks'));
+read('last.office.latest=null;render()');assert.equal(read('replayAt'),-1);
+console.log('PASS: 14 unique routes, timed meeting, refresh, pause, return to desks, idle');
