@@ -132,3 +132,9 @@ assert(find(attention(),n=>n.className==='inbox-alert'&&n.textContent.includes('
 assert.equal(find(attention(),n=>n.className==='inbox-event').length,0);
 nodes.back.onclick();
 console.log('PASS: synthetic local inbox, live halt overrides, no public read endpoint or push');
+
+assert.equal(read('typeof downloadStatusSnapshot'),'undefined');
+nodes.enter.onclick();
+assert.equal(find(nodes.main,n=>n.tag==='button'&&n.textContent.includes('Export read-only work status')).length,0);
+nodes.back.onclick();
+console.log('PASS: static demo has no local export endpoint action');

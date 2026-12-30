@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "roles": [
+    {"id":"ceo","department":"EXECUTIVE","en":"Chief executive officer","zh":"首席执行官","web_id":"ceo","relationship":"SHARED"},
+    {"id":"cio","department":"RESEARCH","en":"Chief investment officer","zh":"首席投资官","web_id":"cio","relationship":"SHARED"},
+    {"id":"news","department":"RESEARCH","en":"News analyst","zh":"新闻分析师","web_id":"news","relationship":"RELATED"},
+    {"id":"earnings","department":"RESEARCH","en":"Earnings analyst","zh":"财报分析师","web_id":"equity","relationship":"RELATED"},
+    {"id":"technical","department":"RESEARCH","en":"Technical analyst","zh":"技术分析师","web_id":"equity","relationship":"RELATED"},
+    {"id":"macro","department":"RESEARCH","en":"Macro analyst","zh":"宏观经济分析师","web_id":"macro","relationship":"SHARED"},
+    {"id":"intelligence","department":"RESEARCH","en":"Intelligence analyst","zh":"情报分析师","web_id":null,"relationship":"LOCAL_ONLY"},
+    {"id":"options","department":"TRADING","en":"Options analyst","zh":"期权分析师","web_id":null,"relationship":"LOCAL_ONLY"},
+    {"id":"trader","department":"TRADING","en":"Paper trader","zh":"模拟交易员","web_id":"trader","relationship":"SHARED"},
+    {"id":"cro","department":"CONTROL","en":"Chief risk officer","zh":"首席风险官","web_id":"cro","relationship":"SHARED"},
+    {"id":"cfo","department":"CONTROL","en":"Chief financial officer","zh":"首席财务官","web_id":null,"relationship":"LOCAL_ONLY"},
+    {"id":"compliance","department":"CONTROL","en":"Compliance officer","zh":"合规官","web_id":"comp","relationship":"SHARED"},
+    {"id":"cto","department":"TECH_DATA","en":"Chief technology officer","zh":"首席技术官","web_id":null,"relationship":"LOCAL_ONLY"},
+    {"id":"quant","department":"TECH_DATA","en":"Quant analyst","zh":"量化研究员","web_id":"quant","relationship":"SHARED"}
+  ]
+}

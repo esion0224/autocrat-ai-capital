@@ -53,6 +53,11 @@ def main():
                 assert data['approvals']['pending_total']==0
                 assert data['inbox']['scope']=='LOCAL_HISTORY_RECEIPTS_ONLY'
                 assert data['inbox']['unread']==0
+                with urllib.request.urlopen(url+'/status-export',timeout=3) as res:
+                    exported=json.load(res)
+                    assert 'attachment' in res.headers.get('Content-Disposition','')
+                assert exported['schema']=='AUTOVEST_OPERATION_STATUS_V1'
+                assert len(exported['roles'])==14 and 'accounts' not in exported
                 with urllib.request.urlopen(url,timeout=3) as res:
                     assert 'service_health' in res.read().decode()
                 try:

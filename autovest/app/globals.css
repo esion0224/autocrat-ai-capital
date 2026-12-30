@@ -52,3 +52,13 @@ table{width:100%;border-collapse:collapse}td{padding:8px 4px;border-bottom:1px s
 .ops-link a{color:#f2d778;text-decoration:underline;min-height:44px;display:flex;align-items:center}
 .ops-link span{font-size:.8rem;color:#a9b9d1}
 @media(max-width:660px){.ops-departments{grid-template-columns:1fr}.ops-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.operations-heading button{width:100%}.ops-state{max-width:48%}}
+
+.local-status{margin:16px 0 8px;padding:14px;border:1px solid #3e5270;border-radius:12px;background:#102138}
+.local-status h2{font-size:1.2rem;margin:0;color:#f2d778}
+.local-status p{color:#b8c8de;line-height:1.5;font-size:.88rem;overflow-wrap:anywhere}
+.local-file-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0}
+.local-file-row label{color:#e7d19e;font-size:.9rem}
+.local-file-row input{max-width:100%;min-width:0;color:#e1e7f1;font-size:.85rem}
+.local-file-row input::file-selector-button{min-height:44px;border:1px solid #bba66b;background:#162b44;color:#e7d19e;border-radius:7px;padding:8px 10px;margin-right:8px;cursor:pointer}
+.local-file-row button{min-height:44px}
+.local-role-map summary{cursor:pointer;color:#f2d778;font-weight:600;padding:8px 0;min-height:44px}

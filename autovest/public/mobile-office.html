@@ -523,6 +523,7 @@ function renderApprovalCenter(s,main){
 function renderOperations(s,main){
  const view=operationsProjection(s),root=el('section','',main);root.className='ops-root';
  el('h2',tr('公司运营总控','Company operations'),root);
+ if(s?.scheduler?.mode==='LOCAL_PAPER'&&s?.source!=='SYNTHETIC_DEMO'&&typeof downloadStatusSnapshot==='function'){const btn=el('button',tr('导出只读工作状态文件','Export read-only work status file'),root);btn.className='ops-jump';btn.onclick=downloadStatusSnapshot;el('p',tr('只导出岗位状态、时间与待审数量；没有账户、报价或报告内容，不自动上传。','Exports role status, timestamps and pending count only; no accounts, quotes or report text. No automatic upload.'),root);}
  const description=el('p',view.source==='SYNTHETIC_DEMO'?tr('合成演示 · 不代表真实工作、行情或模型调用。','Synthetic demo · Not live staff, quotes or model calls.'):
   tr('本地规则审核与可选本地模型任务分别显示；无记录时显示不可用，不推断工作进度。','Local rule reviews and optional local model work are separate. No record means unavailable; progress is not inferred.'),root);description.className='ops-sub';
  const stamp=el('p',tr('上次规则审核 (UTC)：','Latest rule review (UTC): ')+fmt(view.meeting)+' · '+fmt(view.gate),root);stamp.className='ops-sub';

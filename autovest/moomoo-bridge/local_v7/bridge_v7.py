@@ -1,6 +1,7 @@
 import paper
 import approvals
 import inbox
+import status_export
 import sqlite3
 import runtime
 import model_router
@@ -153,8 +154,15 @@ class Handler(BaseHTTPRequestHandler):
             body=Path(__file__).with_name('dashboard_v7.html').read_bytes(); mime='text/html; charset=utf-8'
         elif self.path==f'/{TOKEN}/data':
             body=json.dumps(dashboard_snapshot(),allow_nan=False).encode(); mime='application/json'
+        elif self.path==f'/{TOKEN}/status-export':
+            try:body=json.dumps(status_export.project(dashboard_snapshot(),time.time()),allow_nan=False).encode('utf-8')
+            except (ValueError,TypeError,KeyError,RuntimeError):self.send_json(503,{'error':'STATUS_UNAVAILABLE'});return
+            mime='application/json; charset=utf-8'
         else: self.send_error(404); return
-        self.send_response(200); self.send_header('Content-Type',mime); self.send_header('Cache-Control','no-store'); self.send_header('Referrer-Policy','no-referrer'); self.send_header('X-Content-Type-Options','nosniff'); self.send_header('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"); self.end_headers(); self.wfile.write(body)
+        self.send_response(200)
+        if self.path==f'/{TOKEN}/status-export':
+            self.send_header('Content-Disposition','attachment; filename="autovest-operations-status.json"')
+        self.send_header('Content-Type',mime); self.send_header('Cache-Control','no-store'); self.send_header('Referrer-Policy','no-referrer'); self.send_header('X-Content-Type-Options','nosniff'); self.send_header('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"); self.end_headers(); self.wfile.write(body)
     def send_json(self,status,data):
         body=json.dumps(data,allow_nan=False).encode('utf-8')
         self.send_response(status)
@@ -271,7 +279,7 @@ def watchdog_loop():
         time.sleep(5)
 
 def main():
-    parser=argparse.ArgumentParser(description='AUTOVEST V7.14 paper-only local service')
+    parser=argparse.ArgumentParser(description='AUTOVEST V7.15 paper-only local service')
     parser.add_argument('--connect-opend',action='store_true',help='Explicitly connect to local OpenD, read-only quotes')
     parser.add_argument('--read-accounts',action='store_true',help='Optional local read-only account display; requires --connect-opend')
     parser.add_argument('--no-browser',action='store_true')
@@ -289,7 +297,7 @@ def main():
     HEALTH.enable('paper',300)
     threading.Thread(target=paper_worker,daemon=True).start()
     threading.Thread(target=watchdog_loop,daemon=True).start()
-    print('AUTOVEST V7.14 paper only; Ctrl+C to stop',flush=True)
+    print('AUTOVEST V7.15 paper only; Ctrl+C to stop',flush=True)
     print(f'http://{HOST}:{PORT}/{TOKEN}',flush=True)
     if not args.no_browser:
         webbrowser.open(f'http://{HOST}:{PORT}/{TOKEN}')
