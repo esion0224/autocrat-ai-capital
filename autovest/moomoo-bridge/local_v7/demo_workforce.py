@@ -5,7 +5,7 @@ import json,tempfile
 from pathlib import Path
 from test_local import T,A,spec,snap
 from test_committee import config
-import runtime
+import runtime, model_router
 
 def build(output=None):
     output=Path(output or Path(__file__).parent)
@@ -22,7 +22,7 @@ def build(output=None):
         (output/'DEMO_V78_RESULT.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
         state={**last,'source':'SYNTHETIC_DEMO','status':'synthetic demo','updated':T+900,'quotes':[],
             'accounts':{},'analysis':{'provider':'SYNTHETIC DEMO / NO MODEL','cloud_calls':0,'risk':'DEMO'},
-            'advisory':{'status':'NOT_RUN','notes':[],'reserved_today':0}}
+            'advisory':model_router.queue_view(Path(tmp)/'demo-advisory.sqlite',last['office']['latest'],path,{},T+900)}
         state['scheduler']['startup_audit_verified']=True
         review_cfg={**config(T),'chairman_review_only':True,'local_paper_auto':False}
         review=runtime.run_tick(Path(tmp)/'approval_demo.sqlite',dict(snap(T,b=None),synthetic_demo=True),

@@ -7,6 +7,8 @@ from pathlib import Path
 from datetime import datetime, timezone
 import runtime, workforce
 
+FAILURE_COOLDOWN_SECONDS=120
+
 def config(raw):
     if not isinstance(raw,dict) or raw.get('enabled') is not True:
         return None
@@ -122,6 +124,12 @@ def source(ledger):
             identity=hashlib.sha256((str(Path(ledger).resolve())+'|'+mode).encode()).hexdigest()
             return identity,m
 
+def last_failure(db):
+    if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='activity'").fetchone():
+        return db.execute("""SELECT max(max(coalesce(a.finished,n.started),n.started)) FROM notes n
+                              LEFT JOIN activity a USING(slot,role) WHERE n.status='FAILED'""").fetchone()[0]
+    return db.execute("SELECT max(started) FROM notes WHERE status='FAILED'").fetchone()[0]
+
 def reserve(path,identity,m,role,model,limit,now):
     day=runtime.utc(now)[:10]
     with closing(connect_notes(path)) as db:
@@ -133,12 +141,20 @@ def reserve(path,identity,m,role,model,limit,now):
                 raise ValueError('Advisory database is bound to another ledger')
             db.execute("INSERT OR IGNORE INTO metadata VALUES('ledger_identity',?)",(identity,))
             latest=db.execute('SELECT max(started) FROM notes').fetchone()[0]
-            if latest is not None and now<latest:
+            failure=last_failure(db)
+            if (latest is not None and now<latest) or (failure is not None and now<failure):
                 return 'CLOCK_ROLLBACK'
             if db.execute('SELECT 1 FROM notes WHERE slot=? AND role=?',(m['slot'],role)).fetchone():
                 return 'ALREADY_RESERVED'
             if db.execute('SELECT count(*) FROM notes WHERE utc_day=?',(day,)).fetchone()[0]>=limit:
                 return 'DAILY_LIMIT'
+            if failure is not None and now-failure<FAILURE_COOLDOWN_SECONDS:
+                return 'FAILURE_BACKOFF'
+            active=db.execute('''SELECT max(a.beat) FROM activity a JOIN notes n USING(slot,role)
+                                 WHERE n.status='RESERVED' AND a.finished IS NULL''').fetchone()[0]
+            if active is not None:
+                if active>now:return 'CLOCK_ROLLBACK'
+                if now-active<=8:return 'ACTIVE_REQUEST'
             db.execute('INSERT INTO notes VALUES(?,?,?,?,?,?,?,NULL,NULL,NULL)',
                        (m['slot'],m['meeting_id'],role,model,day,now,'RESERVED'))
             db.execute('INSERT INTO activity VALUES(?,?,?,NULL)',(m['slot'],role,now))
@@ -175,7 +191,7 @@ def run_once(ledger,notes,raw,provider=None,now=None):
         reserve_status=reserve(notes,ident,m,role,name,cfg['max_calls_per_utc_day'],instant)
         if reserve_status!='RESERVED':
             result['skipped']+=1
-            if reserve_status in ('DAILY_LIMIT','CLOCK_ROLLBACK'):
+            if reserve_status in ('DAILY_LIMIT','CLOCK_ROLLBACK','FAILURE_BACKOFF','ACTIVE_REQUEST'):
                 result['status']=reserve_status
                 break
             continue
@@ -193,6 +209,8 @@ def run_once(ledger,notes,raw,provider=None,now=None):
         except Exception as exc:
             finish(notes,m['slot'],role,'FAILED',error=type(exc).__name__,when=clock())
             result['failed']+=1
+            result['status']='FAILURE_BACKOFF'
+            break # Do not burn the remaining daily allowance on a failing provider.
     return result
 
 def view(path,meeting,ledger=None,now=None):
@@ -221,9 +239,55 @@ def view(path,meeting,ledger=None,now=None):
                     item.update(activity=status,finished=finished)
                 day=runtime.utc(instant)[:10]
                 used=db.execute('SELECT count(*) FROM notes WHERE utc_day=?',(day,)).fetchone()[0]
-                return {'status':'LOCAL_ADVISORY_ONLY','notes':notes,'reserved_today':used}
+                failed=last_failure(db)
+                latest=db.execute('SELECT max(started) FROM notes').fetchone()[0]
+                rollback=any(v is not None and instant<v for v in (failed,latest))
+                return {'status':'LOCAL_ADVISORY_ONLY','notes':notes,'reserved_today':used,
+                        'clock_rollback':rollback,
+                        'backoff_until':failed+FAILURE_COOLDOWN_SECONDS if failed is not None and instant<failed+FAILURE_COOLDOWN_SECONDS else None}
     except (OSError,sqlite3.Error,ValueError,KeyError,TypeError):
         return {'status':'ADVISORY_UNAVAILABLE','notes':[],'reserved_today':0}
+
+def queue_view(path,meeting,ledger,raw,now=None):
+    """Read-only projection, not a claim that a process is running.
+    Only an existing, fresh request heartbeat may say RUNNING.
+    """
+    instant=time.time() if now is None else now
+    result=view(path,meeting,ledger,instant)
+    try:
+        cfg=config(raw)
+        config_state='ENABLED' if cfg else 'DISABLED'
+    except (ValueError,TypeError):
+        cfg=None;config_state='INVALID'
+    ok=result['status'] in ('NOT_RUN','LOCAL_ADVISORY_ONLY') and meeting is not None
+    if ok and result['status']=='NOT_RUN':
+        try:
+            _,latest=source(ledger)
+            ok=bool(latest and latest['meeting_id']==meeting['meeting_id'])
+        except (OSError,sqlite3.Error,ValueError,KeyError,TypeError):
+            ok=False
+    notes={n['role']:n for n in result['notes']}
+    remaining=max(0,cfg['max_calls_per_utc_day']-result['reserved_today']) if cfg and ok else None
+    rows=[]
+    for role in workforce.DEPS:
+        observed=notes.get(role)
+        if not ok or result.get('clock_rollback'):state='UNAVAILABLE'
+        elif observed:state=observed['activity']
+        elif config_state=='INVALID':state='CONFIG_ERROR'
+        elif not cfg:state='DISABLED'
+        elif role not in cfg['role_models']:state='NOT_CONFIGURED'
+        elif remaining==0:state='BUDGET_BLOCKED'
+        elif result.get('backoff_until'):state='COOLDOWN'
+        else:state='NOT_STARTED'
+        rows.append({'role':role,'state':state})
+    if not ok or result.get('clock_rollback'):
+        result.update(status=result['status'] if result['status'] in ('SOURCE_MISMATCH','SUPERSEDED') else 'ADVISORY_UNAVAILABLE',notes=[],reserved_today=None)
+    result['queue']={'config':config_state,'rows':rows,
+                     'limit':cfg['max_calls_per_utc_day'] if cfg else None,
+                     'remaining':remaining if not result.get('clock_rollback') else None,
+                     'backoff_until':result.get('backoff_until') if ok and not result.get('clock_rollback') else None,
+                     'meeting_id':meeting['meeting_id'] if ok else None}
+    return result
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
@@ -233,12 +297,11 @@ def main():
     p.add_argument('--config',type=Path,default=home/'local_ai.json')
     p.add_argument('--watch',action='store_true',help='Explicitly run local advisory worker continuously')
     args=p.parse_args()
-    raw=json.loads(args.config.read_text(encoding='utf-8-sig'))
-    if config(raw) is None:
-        print('Disabled. No model calls.');return
     runtime.inspect(args.ledger) # Verify ledger once before optional recurring work.
     while True:
-        try: print(json.dumps(run_once(args.ledger,args.notes,raw)),flush=True)
+        try:
+            raw=json.loads(args.config.read_text(encoding='utf-8-sig')) if args.config.exists() else {}
+            print(json.dumps(run_once(args.ledger,args.notes,raw)),flush=True)
         except Exception as e: print(json.dumps({'status':'ERROR','type':type(e).__name__}),flush=True)
         if not args.watch: break
         time.sleep(30)

@@ -135,7 +135,9 @@ def dashboard_snapshot():
         state['inbox']=None
         state['advisory']={'status':'ADVISORY_UNAVAILABLE','notes':[],'reserved_today':0}
     elif meeting:
-        state['advisory']=model_router.view(LOCAL/'advisory.sqlite',meeting,ledger=LOCAL/'paper.sqlite')
+        try: raw=read_local('local_ai.json')
+        except (OSError,ValueError,TypeError): raw={'enabled':True}
+        state['advisory']=model_router.queue_view(LOCAL/'advisory.sqlite',meeting,LOCAL/'paper.sqlite',raw)
     try:
         state['approvals']=runtime.approval_snapshot(LOCAL/'paper.sqlite')
     except (OSError,sqlite3.Error,ValueError,KeyError):

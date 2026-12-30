@@ -74,6 +74,8 @@ read("last.scheduler.status='RECOVERING';last.advisory={status:'LOCAL_ADVISORY_O
 assert.equal(read('operationsProjection(last).metrics.running'),0);
 assert.equal(read('operationsProjection(last).rows.filter(r=>r.activity==="OFFLINE").length'),14);
 read("last.scheduler.status='READY';render()");
+assert.equal(read('operationsProjection(last).metrics.running'),0);
+read("delete last.service_health;render()");
 assert.equal(read('operationsProjection(last).metrics.running'),1);
 assert(find(ops(),n=>n.className==='ops-tag RUNNING').length===1);
 read("last.advisory.notes=[{role:'news',activity:'COMPLETED'},{role:'cro',activity:'FAILED'}];render()");
@@ -138,3 +140,14 @@ nodes.enter.onclick();
 assert.equal(find(nodes.main,n=>n.tag==='button'&&n.textContent.includes('Export read-only work status')).length,0);
 nodes.back.onclick();
 console.log('PASS: static demo has no local export endpoint action');
+
+nodes.enter.onclick();
+read("last.scheduler.status='READY';last.advisory={status:'LOCAL_ADVISORY_ONLY',reserved_today:1,notes:[],queue:{meeting_id:last.office.latest.meeting_id,config:'ENABLED',limit:2,remaining:1,backoff_until:1760000000,rows:seats.map(([role])=>({role,state:role==='news'?'FAILED':role==='ceo'?'COOLDOWN':'NOT_CONFIGURED'}))}};render()");
+assert.equal(read("operationsProjection(last).rows.find(r=>r.role==='ceo').activity"),'COOLDOWN');
+assert.equal(read("activityMap.get('ceo')"),'COOLDOWN');
+assert(find(ops(),n=>n.textContent.includes('Failure cooldown until')).length);
+assert(find(ops(),n=>n.textContent.includes('UTC daily budget: 1 / 2')).length);
+read("last.advisory.queue.meeting_id='old';render()");
+assert.equal(read('operationsProjection(last).rows.filter(r=>r.activity==="OFFLINE").length'),14);
+nodes.back.onclick();
+console.log('PASS: per-role queue, cooldown, remaining budget, 3D projection and superseded queue blocked');
