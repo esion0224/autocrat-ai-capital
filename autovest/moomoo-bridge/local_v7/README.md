@@ -1,7 +1,7 @@
-# AUTOVEST V7.16 本地模拟预览
+# AUTOVEST V7.17 本地模拟预览
 
 先关闭旧版并备份用户目录下的 .autovest-v7 文件夹。新旧版不要交替写入。Windows Python 3.10+ 需纽约和新加坡时区数据，缺失时运行 python -m pip install tzdata。
-双击 start_v716.bat，测试通过后自动打开本机页面。默认离线，保留 V7.3 的 14 角色规则和可选本地意见，详见 V7.3_CHANGELOG.md。无须 Vercel 访问码。不得分享随机本机 URL。
+最新版双击 start_v717.bat，按菜单选择本地运行模式，测试通过后自动打开本机页面。默认离线，保留 V7.3 的 14 角色规则和可选本地意见，详见 V7.3_CHANGELOG.md。无须 Vercel 访问码。不得分享随机本机 URL。
 运行 python demo_workforce.py 生成 office_preview_v78.html，双击查看合成办公室。运行 python -m unittest -q 和 node test_office_js.cjs 验证。
 
 ## 日历
@@ -66,3 +66,15 @@ V7_HISTORY.md 仅为最初版本的历史说明，旧版 meeting.json 不作为�
 - 每次本地模型失败后中断本轮，剩余岗位在至少 120 秒内不再发送请求。冷却根据 SQLite 中失败完成时间持久化，重启也不清除。已有新鲜请求心跳时不同时派发另一岗位。恢复后只尝试当前会议中从未保留的岗位，失败或中断的旧请求不重发，均计入 UTC 日额度；旧会议不会继续派发。
 - 可选本地意见进程每轮重新读取本机配置；配置关闭、缺失或无效则不发出新请求。当前一轮已经启动的请求不会因文件更新而强行终止。无模型安装下载、云端调用或订单权限。仍需用户确认并显式启动可信离线本地模型；默认离线规则模式。
 - 手机预览显示合成账本及关闭的模型配置；仅演示，不连接用户账本或券商。只读状态交换保持 V1 格式，不增加上传信息。
+
+## V7.17 统一公司启动与 Moomoo 只读同步
+双击 **start_v717.bat**，选择：
+1. 离线公司：启动本地模拟引擎、14 岗规则任务与受管本地模型监控（模型默认关闭；无需 OpenD）。
+2. 公司 + Moomoo 只读行情：需要已登录本机 OpenD、SDK 固定版本 10.13.7308 和行情许可。
+3. 公司 + Moomoo 只读账户：额外确认授权读取真实及模拟券商账户的余额、持仓、券商订单列表，以及实盘当日成交（只读）。不会解锁交易，不会提交订单，不修改券商账户。
+
+旧启动器仍保留；统一启动时请先关闭旧服务及独立模型进程，**不要同时启动 start_local_advisory.bat**。如已确认可信 Ollama 服务离线，再按照 local_ai.example.json 设置用户目录 .autovest-v7/local_ai.json；启用需要 enabled 和 offline_server_confirmed 都为 true，且明确填写本机已安装的岗位模型。没有配置或未确认离线则不会调用模型；不自动安装/下载模型，不调用云端。所有模式的规则审核不需要模型。每个模型子进程仅执行一个岗位，父进程等待账本审计与新鲜调度通过后才调度。模型子进程最长 270 秒；异常退出/超时后 120 秒恢复等待，连续三次子进程故障停止派发，需人工重启。每次模型请求仍受原有 UTC 日额度、去重及持久化故障冷却。模型故障不会重启模拟引擎；审计熔断、时钟异常或停止父进程会中止受管子进程（已保留请求不会重发）。本地模型服务器是否真正停止内部推理由服务器决定。
+
+真实和模拟券商账户分别从 OpenD 缓存查询。代码只用账户列表、资金、持仓、订单列表和实盘当日成交只读接口，明确传入相应交易环境及唯一有效账户 ID；若有多个匹配账户则不自动猜测。账户、订单和成交 ID 不进入页面或日志；显示时间为本机收到查询结果的时间，不是券商服务器的更新时间。每约 60 秒轮询；接收时间超过 90 秒、行情断线/回拨或账户查询失败时隐藏过期数据。单个账户查询失败不覆盖另一账户已经成功读取的数据。订单列表包含未完成订单与近24小时已成交/撤单；当日成交仅真实环境支持。每项查询最多显示接口返回前100条，另显示返回总数；独立过期与错误状态，不把查询失败当作没有交易。币种按券商返回内容，不推算汇率。只读真实数据只保留在本机进程内存和随机令牌网页；传给模拟引擎与审批系统的输入为市场和健康状态白名单，传给受管模型的仍仅是角色规则上下文。状态交换格式不包含真实账户数据。现有 Vercel 云端仍是合成演示，不能读取本机余额、持仓，不能提交操作。SDK 文档：<https://openapi.moomoo.com/moomoo-api-doc/trade/get-acc-list.html>、<https://openapi.moomoo.com/moomoo-api-doc/trade/get-funds.html>、<https://openapi.moomoo.com/moomoo-api-doc/trade/get-position-list.html>。额外接口：<https://openapi.moomoo.com/moomoo-api-doc/trade/get-order-list.html>、<https://openapi.moomoo.com/moomoo-api-doc/trade/get-order-fill-list.html>。当前公开文档是更新的版本，实际固定 SDK、Windows、账户授权与 OpenD 仍需实机验证。
+
+测试：python -m unittest discover -q；python smoke_company.py（临时本机模拟模型服务，真实子进程和父进程退出测试）；python smoke_service.py；python build_mobile.py；node test_mobile.cjs；python demo_workforce.py；node test_office_js.cjs。

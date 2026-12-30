@@ -5,6 +5,7 @@ import status_export
 import sqlite3
 import runtime
 import model_router
+from advisory_supervisor import ManagedAdvisory
 import os
 from health_monitor import HealthMonitor
 import argparse
@@ -53,6 +54,32 @@ def snapshot():
     elif not valid_age(s.get('accounts_updated'),now,ACCOUNT_MAX_AGE):
         s['accounts']={}
         s['accounts_updated']=None
+    # Account data is view-only, and each successful query has its own receipt time.
+    # Old in-process fixtures may have only the global timestamp.
+    kept={}
+    for label,item in s.get('accounts',{}).items():
+        if label in ('REAL','SIMULATE') and isinstance(item,dict):
+            if item.get('error') or valid_age(item.get('queried_at',s.get('accounts_updated')),now,ACCOUNT_MAX_AGE):
+                safe=dict(item)
+                if isinstance(item.get('activity'),dict):
+                    safe['activity']={}
+                    for name,part in item['activity'].items():
+                        if name in ('orders','deals') and isinstance(part,dict):
+                            safe['activity'][name]=part if part.get('error') or valid_age(part.get('received_at'),now,ACCOUNT_MAX_AGE) else {'error':'Snapshot expired'}
+                kept[label]=safe
+    s['accounts']=kept
+    launch=s.get('launch') or {}
+    requested=launch.get('accounts_requested') is True
+    sync={}
+    for label in ('REAL','SIMULATE'):
+        item=kept.get(label)
+        if not requested:phase='DISABLED'
+        elif s.get('status')!='connected':phase='DISCONNECTED'
+        elif not item:phase='UNAVAILABLE'
+        elif item.get('error'):phase='QUERY_FAILED'
+        else:phase='READ_ONLY_CACHE'
+        sync[label]={'state':phase,'received_at':item.get('queried_at') if phase=='READ_ONLY_CACHE' else None}
+    s['account_sync']=sync
     return s
 LOCAL=Path.home()/'.autovest-v7'
 FIELDS=['code','update_time','last_price','volume','bid_price','ask_price','bid_vol','ask_vol',
@@ -74,25 +101,53 @@ def poll(q,t,envs):
     if extra:
         try: quotes+=rows(q.get_market_snapshot(extra),FIELDS)
         except Exception: pass
-    publish(source='MOOMOO_READ_ONLY',status='connected',updated=time.time(),quotes=quotes,accounts={},accounts_updated=None,error=None)
-    if t is None: return
+    publish(source='MOOMOO_READ_ONLY',status='connected',updated=time.time(),quotes=quotes,error=None)
+    if t is None:
+        publish(accounts={},accounts_updated=None)
+        return False
     HEALTH.mark('quotes','READING_ACCOUNTS')
     try:
         accounts=balances(t,envs)
         publish(accounts=accounts,accounts_updated=time.time())
+        return True
     except Exception:
         publish(accounts={},accounts_updated=None,error='Account query failed')
+        return False
+
+def account_activity(t,label,env,aid):
+    # Observation only: the order list and today's fills, not order placement,
+    # cancellation or modification. Never return order/deal/account identifiers.
+    def fetch(method,fields):
+        try:
+            query=getattr(t,method)
+            values=rows(query(trd_env=env,acc_id=aid,refresh_cache=False),fields)
+            return {'rows':values[:100],'returned_count':len(values),'received_at':time.time()}
+        except Exception:return {'error':'Query unavailable'}
+    out={'orders':fetch('order_list_query',['code','trd_side','order_status','qty','dealt_qty','price','currency','updated_time'])}
+    if label=='REAL':
+        out['deals']=fetch('deal_list_query',['code','trd_side','qty','price','currency','create_time','status'])
+    return out
 
 def balances(t,envs):
     accounts=rows(t.get_acc_list(),['trd_env','acc_status','acc_id'])
     out={}
     for label,env in envs:
-        matches=[a for a in accounts if a['trd_env']==env and a.get('acc_status')=='ACTIVE']
-        if len(matches)!=1: out[label]={'error':'No unique active account'}; continue
-        aid=int(matches[0]['acc_id'])
-        funds=rows(t.accinfo_query(trd_env=env,acc_id=aid),['currency','total_assets','cash','power','market_val','sgd_cash','usd_cash','us_cash','sg_cash','hk_cash','hkd_cash'])
-        pos=rows(t.position_list_query(trd_env=env,acc_id=aid),['code','qty','currency','cost_price','nominal_price','market_val','pl_val','pl_ratio'])
-        out[label]={'funds':funds,'positions':pos}
+        matches=[a for a in accounts if a.get('trd_env')==env and a.get('acc_status')=='ACTIVE']
+        if len(matches)!=1:
+            out[label]={'error':'No unique active account'};continue
+        aid=matches[0].get('acc_id')
+        if type(aid) is not int or aid<=0:
+            out[label]={'error':'Invalid account identifier'};continue
+        try:
+            funds=rows(t.accinfo_query(trd_env=env,acc_id=aid,refresh_cache=False),['currency','total_assets','cash','power','market_val','sgd_cash','usd_cash','us_cash','sg_cash','hk_cash','hkd_cash'])
+            pos=rows(t.position_list_query(trd_env=env,acc_id=aid,refresh_cache=False),['code','qty','currency','cost_price','nominal_price','market_val','pl_val','pl_ratio'])
+            if len(funds)!=1 or not any(type(funds[0].get(k)) in (int,float) for k in ('total_assets','cash','market_val')):
+                raise ValueError('Funds unavailable')
+            out[label]={'funds':funds,'positions':pos,'queried_at':time.time()}
+            out[label]['activity']=account_activity(t,label,env,aid)
+        except Exception:
+            # Do not discard a successfully queried account in the other environment.
+            out[label]={'error':'Account query failed'}
     return out
 def worker(read_accounts=False):
     try:
@@ -110,10 +165,17 @@ def worker(read_accounts=False):
             q=OpenQuoteContext(host=HOST,port=11111)
             envs=[]
             if read_accounts:
-                t=OpenSecTradeContext(filter_trdmarket=TrdMarket.US,host=HOST,port=11111,security_firm=SecurityFirm.FUTUSG)
                 envs=[('REAL',TrdEnv.REAL),('SIMULATE',TrdEnv.SIMULATE)]
             while True:
-                poll(q,t,envs)
+                if read_accounts and t is None:
+                    HEALTH.mark('quotes','CONNECTING_ACCOUNTS')
+                    try:t=OpenSecTradeContext(filter_trdmarket=TrdMarket.US,host=HOST,port=11111,security_firm=SecurityFirm.FUTUSG)
+                    except Exception:t=None
+                ok=poll(q,t,envs)
+                if t is not None and not ok:
+                    try:t.close()
+                    except Exception:pass
+                    t=None
                 HEALTH.mark('quotes','WAITING')
                 time.sleep(INTERVAL)
         except Exception as exc:
@@ -126,6 +188,16 @@ def worker(read_accounts=False):
                     try: c.close()
                     except Exception: pass
         time.sleep(INTERVAL)
+def paper_input():
+    # Whitelist the market and health fields. Real account data is never passed
+    # to the paper engine, rule committee, decision handler or audit journal.
+    state=snapshot()
+    return {k:state[k] for k in ('source','status','updated','quotes','scheduler','service_health','synthetic_demo') if k in state}
+
+def advisory_input():
+    state=snapshot()
+    return {k:state[k] for k in ('scheduler','service_health','office') if k in state}
+
 def dashboard_snapshot():
     # Refresh only the advisory projection. No tick or model call on a web request.
     state=snapshot()
@@ -206,7 +278,7 @@ class Handler(BaseHTTPRequestHandler):
             config=read_local('committee.json')
             specs=read_local('contracts.json')
             out=runtime.decide_draft(LOCAL/'paper.sqlite',data['id'],data['digest'],data['decision'],
-                                     snapshot(),specs,config)
+                                     paper_input(),specs,config)
         except approvals.ApprovalError as exc:
             self.send_json(409,{'error':str(exc)});return
         except (runtime.AuditError,sqlite3.Error,OSError,ValueError,KeyError,TypeError):
@@ -223,7 +295,7 @@ def supervisor_step(path,started):
     config.pop('synthetic_demo',None)
     if errors:
         config['local_paper_auto']=False
-    out=runtime.run_tick(path,snapshot(),specs,config)
+    out=runtime.run_tick(path,paper_input(),specs,config)
     state=out['paper']
 
     analysis=dict(provider='LOCAL RULES / NO CLOUD',eligible=state.get('eligible',[]),
@@ -265,7 +337,7 @@ def watchdog_check(terminate=os._exit):
     # Deliberate audit halt is never cleared by an automatic restart.
     if HEALTH.status().get('paper',{}).get('state')=='AUDIT_HALT':
         return False
-    stalled=HEALTH.stalled()
+    stalled=[name for name in HEALTH.stalled() if name!='advisory'] # model failure never recycles paper/quotes
     if not stalled:
         return False
     # Never reuse stale snapshots after loss of a worker. SQLite transactions
@@ -281,10 +353,11 @@ def watchdog_loop():
         time.sleep(5)
 
 def main():
-    parser=argparse.ArgumentParser(description='AUTOVEST V7.15 paper-only local service')
+    parser=argparse.ArgumentParser(description='AUTOVEST V7.17 paper-only local service')
     parser.add_argument('--connect-opend',action='store_true',help='Explicitly connect to local OpenD, read-only quotes')
     parser.add_argument('--read-accounts',action='store_true',help='Optional local read-only account display; requires --connect-opend')
     parser.add_argument('--no-browser',action='store_true')
+    parser.add_argument('--local-advisory',action='store_true',help='Managed local-only model worker; needs explicit enabled offline config')
     args=parser.parse_args()
     if args.read_accounts and not args.connect_opend:
         parser.error('--read-accounts requires --connect-opend')
@@ -292,6 +365,8 @@ def main():
         raise RuntimeError('SDK version must be 10.13.7308')
     LOCAL.mkdir(mode=0o700,exist_ok=True)
     server=ThreadingHTTPServer((HOST,PORT),Handler)
+    publish(launch={'opend_requested':args.connect_opend,'accounts_requested':args.read_accounts,
+                    'advisory_requested':args.local_advisory})
     if args.connect_opend:
         HEALTH.enable('quotes',180)
         publish(status='connecting',source='MOOMOO_READ_ONLY')
@@ -299,11 +374,15 @@ def main():
     HEALTH.enable('paper',300)
     threading.Thread(target=paper_worker,daemon=True).start()
     threading.Thread(target=watchdog_loop,daemon=True).start()
-    print('AUTOVEST V7.15 paper only; Ctrl+C to stop',flush=True)
+    advisory=ManagedAdvisory(LOCAL,HEALTH,advisory_input) if args.local_advisory else None
+    if advisory:advisory.start()
+    print('AUTOVEST V7.17 paper only; Ctrl+C to stop',flush=True)
     print(f'http://{HOST}:{PORT}/{TOKEN}',flush=True)
     if not args.no_browser:
         webbrowser.open(f'http://{HOST}:{PORT}/{TOKEN}')
     try: server.serve_forever()
     except KeyboardInterrupt: pass
-    finally: server.server_close()
+    finally:
+        if advisory:advisory.close()
+        server.server_close()
 if __name__=='__main__': main()

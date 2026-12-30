@@ -1,6 +1,6 @@
 """Optional local Ollama advisory worker: isolated from the paper ledger.
 No broker functions, tools, cloud endpoints, or automatic model downloads."""
-import argparse,hashlib,http.client,json,re,sqlite3,time
+import argparse,hashlib,http.client,json,re,sqlite3,time,os,sys
 from contextlib import closing, contextmanager
 import threading
 from pathlib import Path
@@ -170,7 +170,7 @@ def finish(path,slot,role,status,note=None,tokens=None,error=None,when=None):
                 db.execute("UPDATE activity SET finished=? WHERE slot=? AND role=?",
                            (time.time() if when is None else when,slot,role))
 
-def run_once(ledger,notes,raw,provider=None,now=None):
+def run_once(ledger,notes,raw,provider=None,now=None,*,max_attempts=None):
     cfg=config(raw)
     if cfg is None: return {'status':'DISABLED','calls':0,'completed':0}
     if Path(ledger).resolve()==Path(notes).resolve():
@@ -211,6 +211,7 @@ def run_once(ledger,notes,raw,provider=None,now=None):
             result['failed']+=1
             result['status']='FAILURE_BACKOFF'
             break # Do not burn the remaining daily allowance on a failing provider.
+        if max_attempts is not None and result['calls']>=max_attempts:break
     return result
 
 def view(path,meeting,ledger=None,now=None):
@@ -289,6 +290,11 @@ def queue_view(path,meeting,ledger,raw,now=None):
                      'meeting_id':meeting['meeting_id'] if ok else None}
     return result
 
+def parent_guard(fd,exit_fn=os._exit):
+    # Parent death/controlled stop closes the only writer of this pipe.
+    try:os.read(fd,1)
+    finally:exit_fn(76)
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     home=Path.home()/'.autovest-v7'
@@ -296,14 +302,22 @@ def main():
     p.add_argument('--notes',type=Path,default=home/'advisory.sqlite')
     p.add_argument('--config',type=Path,default=home/'local_ai.json')
     p.add_argument('--watch',action='store_true',help='Explicitly run local advisory worker continuously')
+    p.add_argument('--managed-once',action='store_true',help=argparse.SUPPRESS)
     args=p.parse_args()
-    runtime.inspect(args.ledger) # Verify ledger once before optional recurring work.
+    if args.managed_once:
+        if args.watch or sys.stdin.isatty():p.error('Managed mode requires a supervisor pipe')
+        threading.Thread(target=parent_guard,args=(sys.stdin.fileno(),),daemon=True).start()
+    verified=runtime.inspect(args.ledger) # Verify ledger before optional work.
+    if args.managed_once and (verified.get('mode')!='LOCAL_PAPER' or not verified.get('verified')):
+        return 1
     while True:
         try:
             raw=json.loads(args.config.read_text(encoding='utf-8-sig')) if args.config.exists() else {}
-            print(json.dumps(run_once(args.ledger,args.notes,raw)),flush=True)
-        except Exception as e: print(json.dumps({'status':'ERROR','type':type(e).__name__}),flush=True)
+            print(json.dumps(run_once(args.ledger,args.notes,raw,max_attempts=1 if args.managed_once else None)),flush=True)
+        except Exception as e:
+            print(json.dumps({'status':'ERROR','type':type(e).__name__}),flush=True)
+            if args.managed_once:return 1
         if not args.watch: break
         time.sleep(30)
 
-if __name__=='__main__': main()
+if __name__=='__main__': raise SystemExit(main())

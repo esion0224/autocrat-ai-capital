@@ -41,11 +41,12 @@ if __name__=='__main__':
         parser.add_argument('--connect-opend',action='store_true')
         parser.add_argument('--read-accounts',action='store_true')
         parser.add_argument('--no-browser',action='store_true')
+        parser.add_argument('--local-advisory',action='store_true')
         args=parser.parse_args()
         if args.read_accounts and not args.connect_opend:
             parser.error('--read-accounts requires --connect-opend')
         flags=[name for name,on in (('--connect-opend',args.connect_opend),('--read-accounts',args.read_accounts),
-                                    ('--no-browser',args.no_browser)) if on]
+                                    ('--no-browser',args.no_browser),('--local-advisory',args.local_advisory)) if on]
         raise SystemExit(supervise(flags=flags))
     except KeyboardInterrupt:
         raise SystemExit(0)
