@@ -89,6 +89,16 @@ def worker(read_accounts=False):
                     try: c.close()
                     except Exception: pass
         time.sleep(INTERVAL)
+def dashboard_snapshot():
+    # Refresh only the advisory projection. No tick or model call on a web request.
+    state=snapshot()
+    meeting=(state.get('office') or {}).get('latest')
+    if (state.get('scheduler') or {}).get('status') in ('AUDIT_HALT','RECOVERING'):
+        state['advisory']={'status':'ADVISORY_UNAVAILABLE','notes':[],'reserved_today':0}
+    elif meeting:
+        state['advisory']=model_router.view(LOCAL/'advisory.sqlite',meeting,ledger=LOCAL/'paper.sqlite')
+    return state
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args): pass
     def do_GET(self):
@@ -97,7 +107,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path==f'/{TOKEN}':
             body=Path(__file__).with_name('dashboard_v7.html').read_bytes(); mime='text/html; charset=utf-8'
         elif self.path==f'/{TOKEN}/data':
-            body=json.dumps(snapshot(),allow_nan=False).encode(); mime='application/json'
+            body=json.dumps(dashboard_snapshot(),allow_nan=False).encode(); mime='application/json'
         else: self.send_error(404); return
         self.send_response(200); self.send_header('Content-Type',mime); self.send_header('Cache-Control','no-store'); self.send_header('Referrer-Policy','no-referrer'); self.send_header('X-Content-Type-Options','nosniff'); self.send_header('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"); self.end_headers(); self.wfile.write(body)
 def supervisor_step(path,started):
@@ -113,7 +123,7 @@ def supervisor_step(path,started):
         config['local_paper_auto']=False
     out=runtime.run_tick(path,snapshot(),specs,config)
     state=out['paper']
-    out['advisory']=model_router.view(LOCAL/'advisory.sqlite',out['office']['latest'],ledger=path)
+
     analysis=dict(provider='LOCAL RULES / NO CLOUD',eligible=state.get('eligible',[]),
                   utc=datetime.now(timezone.utc).isoformat(),cloud_calls=0,
                   risk='HALT' if state['halt'] else ('BLOCK' if not state.get('eligible') or state.get('missing') else 'REVIEW'),
@@ -146,7 +156,7 @@ def paper_worker():
             delay=min(delay*2,60)
 
 def main():
-    parser=argparse.ArgumentParser(description='AUTOVEST V7.7 paper-only local service')
+    parser=argparse.ArgumentParser(description='AUTOVEST V7.8 paper-only local service')
     parser.add_argument('--connect-opend',action='store_true',help='Explicitly connect to local OpenD, read-only quotes')
     parser.add_argument('--read-accounts',action='store_true',help='Optional local read-only account display; requires --connect-opend')
     parser.add_argument('--no-browser',action='store_true')
@@ -161,7 +171,7 @@ def main():
         publish(status='connecting',source='MOOMOO_READ_ONLY')
         threading.Thread(target=worker,args=(args.read_accounts,),daemon=True).start()
     threading.Thread(target=paper_worker,daemon=True).start()
-    print('AUTOVEST V7.7 paper only; Ctrl+C to stop',flush=True)
+    print('AUTOVEST V7.8 paper only; Ctrl+C to stop',flush=True)
     print(f'http://{HOST}:{PORT}/{TOKEN}',flush=True)
     if not args.no_browser:
         webbrowser.open(f'http://{HOST}:{PORT}/{TOKEN}')

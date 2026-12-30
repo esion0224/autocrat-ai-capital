@@ -9,7 +9,7 @@ import runtime
 
 def build(output=None):
     output=Path(output or Path(__file__).parent)
-    with tempfile.TemporaryDirectory(prefix='autovest-v77-demo-') as tmp:
+    with tempfile.TemporaryDirectory(prefix='autovest-v78-demo-') as tmp:
         path=Path(tmp)/'demo.sqlite'
         run=lambda t,c,d:runtime.run_tick(path,dict(d,synthetic_demo=True),spec,c,mode='SYNTHETIC_DEMO',now=t)
         first=run(T,config(T),snap(T,b=None))
@@ -19,7 +19,7 @@ def build(output=None):
         result={'warning':'SYNTHETIC ONLY: no live market data or real model calls.',
                 'first_meeting':first['office']['latest'],'latest':last['office']['latest'],
                 'audit':runtime.inspect(path),'report':last['report']}
-        (output/'DEMO_V77_RESULT.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
+        (output/'DEMO_V78_RESULT.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
         state={**last,'source':'SYNTHETIC_DEMO','status':'synthetic demo','updated':T+900,'quotes':[],
             'accounts':{},'analysis':{'provider':'SYNTHETIC DEMO / NO MODEL','cloud_calls':0,'risk':'DEMO'},
             'advisory':{'status':'NOT_RUN','notes':[],'reserved_today':0}}
@@ -27,13 +27,13 @@ def build(output=None):
         data=json.dumps(state,ensure_ascii=False,allow_nan=False).replace('<','\\u003c')
         html=Path(__file__).with_name('dashboard_v7.html').read_text(encoding='utf-8')
         html=html.replace('<p id="status"></p>','<p style="color:#ffd98c;border:1px solid #967c46;padding:10px;border-radius:8px">SYNTHETIC DEMO / 合成演示 · 非真实行情，未连接AI模型</p><p id="status"></p>')
-        html=html.replace('refresh();setInterval(refresh,5000);','last='+data+';render();')
-        if 'setInterval(refresh,5000)' in html:raise RuntimeError('Preview not detached')
+        html=html.replace('refresh();setInterval(refresh,2000);','last='+data+';render();')
+        if 'setInterval(refresh,2000)' in html:raise RuntimeError('Preview not detached')
         cover=Path(__file__).with_name('cover.jpg')
         if cover.exists():
             import base64
             img=base64.b64encode(cover.read_bytes()).decode('ascii')
             html=html.replace('<main id="main">',f'<div id="poster"><img alt="AUTOVEST 3D" src="data:image/jpeg;base64,{img}"><p>静态预览 · 请在支持 JavaScript 的浏览器中打开以旋转和回放。</p></div><main id="main">')
-        (output/'office_preview_v77.html').write_text(html,encoding='utf-8')
+        (output/'office_preview_v78.html').write_text(html,encoding='utf-8')
         return state
 if __name__=='__main__':build()

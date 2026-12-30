@@ -1,5 +1,5 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
-const content=fs.readFileSync('office_preview_v77.html','utf8');
+const content=fs.readFileSync('office_preview_v78.html','utf8');
 const script=content.match(/<script>([\s\S]*?)<\/script>/)[1];
 let operations=[];
 class Element{
@@ -13,7 +13,7 @@ class Element{
 const context=new Proxy({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData:()=>{},measureText:t=>({width:t.length*7})},{get:(obj,s)=>obj[s]??((...a)=>{operations.push([s,...a])}),set:(obj,s,v)=>{obj[s]=v;return true}});
 const nodes={main:new Element('main'),lang:new Element('button'),status:new Element('p')};
 const doc={documentElement:{},getElementById:k=>nodes[k],createElement:t=>new Element(t)};
-const root={document:doc,fetch:()=>{throw Error('Offline preview made network request')},setInterval:()=>{throw Error('Unexpected network polling')},console,Date,Math};
+const root={clearTimeout,document:doc,fetch:()=>{throw Error('Offline preview made network request')},setInterval:()=>{throw Error('Unexpected network polling')},console,Date,Math};
 vm.createContext(root);vm.runInContext(script,root);
 function find(n,p){let a=p(n)?[n]:[];for(let c of n.children)a.push(...find(c,p));return a}
 assert.equal(find(nodes.main,n=>n.className==='desk').length,14);
@@ -80,3 +80,19 @@ click('Zoom / reset');drag(100,10);assert(read('panX')>0);
 click('Reset');assert.equal(read('panX'),0);
 assert.deepEqual(cv.engine.project(100,100,100),before);
 console.log('PASS: orbit, projection, picking, pan and reset');
+read("last.office.latest={meeting_id:'fixture',tasks:[]};last.source='SYNTHETIC_DEMO';render()");
+let advance;root.setTimeout=fn=>{advance=fn;return 1};
+click('Simulate activity');
+assert.equal(read("activityMap.get('news')"),'RUNNING');
+advance();assert.equal(read("activityMap.get('news')"),'COMPLETED');
+assert.equal(read("routeProgress('news',performance.now()+3100)"),1);
+assert.equal(read("routeProgress('news',performance.now()+8100)"),0);
+advance();advance();assert.equal(read("activityMap.get('cro')"),'FAILED');
+advance();advance();assert.equal(read("activityMap.get('ceo')"),'INTERRUPTED');
+read("last.advisory.status='SOURCE_MISMATCH';render()");
+assert.equal(read("activityMap.get('news')"),'OFFLINE');
+assert.equal(read('dispatch.size'),0);
+read("last.source='MOOMOO_READ_ONLY';last.office.latest.meeting_id='new';render()");
+assert.equal(read('dispatch.size'),0);
+assert.equal(read('replayAt'),-1);
+console.log('PASS: local activity, illustrative delivery, failed, interrupted, mismatched ledger');

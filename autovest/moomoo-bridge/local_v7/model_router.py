@@ -1,7 +1,8 @@
 """Optional local Ollama advisory worker: isolated from the paper ledger.
 No broker functions, tools, cloud endpoints, or automatic model downloads."""
 import argparse,hashlib,http.client,json,re,sqlite3,time
-from contextlib import closing
+from contextlib import closing, contextmanager
+import threading
 from pathlib import Path
 from datetime import datetime, timezone
 import runtime, workforce
@@ -72,6 +73,35 @@ def note_schema(db):
        model TEXT NOT NULL,utc_day TEXT NOT NULL,started REAL NOT NULL,status TEXT NOT NULL,
        note TEXT,tokens INTEGER,error TEXT,PRIMARY KEY(slot,role))''')
 
+    db.execute('''CREATE TABLE IF NOT EXISTS activity(
+        slot INTEGER,role TEXT,beat REAL NOT NULL,finished REAL,PRIMARY KEY(slot,role))''')
+
+
+def pulse(path,slot,role,instant):
+    with closing(sqlite3.connect(path,timeout=.4)) as db, db:
+        db.execute('''UPDATE activity SET beat=? WHERE slot=? AND role=?
+                      AND finished IS NULL AND beat<=?''',(instant,slot,role,instant))
+
+
+@contextmanager
+def generating(path,slot,role,clock):
+    # A reservation alone does not prove that the worker is still alive.
+    stop=threading.Event()
+    def monitor():
+        while not stop.wait(2):
+            try:
+                pulse(path,slot,role,clock())
+            except sqlite3.Error:
+                continue
+    worker=threading.Thread(target=monitor,daemon=True)
+    worker.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        worker.join(timeout=1)
+
+
 def connect_notes(path):
     db=sqlite3.connect(path,timeout=5)
     db.execute('PRAGMA busy_timeout=5000')
@@ -111,13 +141,18 @@ def reserve(path,identity,m,role,model,limit,now):
                 return 'DAILY_LIMIT'
             db.execute('INSERT INTO notes VALUES(?,?,?,?,?,?,?,NULL,NULL,NULL)',
                        (m['slot'],m['meeting_id'],role,model,day,now,'RESERVED'))
+            db.execute('INSERT INTO activity VALUES(?,?,?,NULL)',(m['slot'],role,now))
             return 'RESERVED'
 
-def finish(path,slot,role,status,note=None,tokens=None,error=None):
+def finish(path,slot,role,status,note=None,tokens=None,error=None,when=None):
     with closing(connect_notes(path)) as db:
         with db:
-            db.execute("UPDATE notes SET status=?,note=?,tokens=?,error=? WHERE slot=? AND role=? AND status='RESERVED'",
+            changed=db.execute("UPDATE notes SET status=?,note=?,tokens=?,error=? WHERE slot=? AND role=? AND status='RESERVED'",
                        (status,note,tokens,error,slot,role))
+
+            if changed.rowcount:
+                db.execute("UPDATE activity SET finished=? WHERE slot=? AND role=?",
+                           (time.time() if when is None else when,slot,role))
 
 def run_once(ledger,notes,raw,provider=None,now=None):
     cfg=config(raw)
@@ -131,7 +166,12 @@ def run_once(ledger,notes,raw,provider=None,now=None):
     for task in m['tasks']:
         role=task['role']; name=cfg['role_models'].get(role)
         if not name: continue
-        instant=time.time() if now is None else now
+        current,latest=source(ledger)
+        if current!=ident or not latest or latest['meeting_id']!=m['meeting_id']:
+            result['status']='SUPERSEDED'
+            break
+        clock=time.time if now is None else lambda:now
+        instant=clock()
         reserve_status=reserve(notes,ident,m,role,name,cfg['max_calls_per_utc_day'],instant)
         if reserve_status!='RESERVED':
             result['skipped']+=1
@@ -142,15 +182,16 @@ def run_once(ledger,notes,raw,provider=None,now=None):
         # A crashed reservation still counts against the limit, never blindly reissues.
         result['calls']+=1
         try:
-            response=provider.generate(name,safe_context(task))
+            with generating(notes,m['slot'],role,clock):
+                response=provider.generate(name,safe_context(task))
             note=response.get('note')
             tokens=response.get('tokens')
             if not isinstance(note,str) or not note.strip(): raise ValueError('Empty advisory')
             if type(tokens) is not int or not 0<=tokens<=1_000_000: tokens=None
-            finish(notes,m['slot'],role,'COMPLETED',note[:1800],tokens)
+            finish(notes,m['slot'],role,'COMPLETED',note[:1800],tokens,when=clock())
             result['completed']+=1
         except Exception as exc:
-            finish(notes,m['slot'],role,'FAILED',error=type(exc).__name__)
+            finish(notes,m['slot'],role,'FAILED',error=type(exc).__name__,when=clock())
             result['failed']+=1
     return result
 
@@ -161,16 +202,27 @@ def view(path,meeting,ledger=None,now=None):
             with db:
                 db.execute('BEGIN')
                 if ledger is not None:
-                    expected,_=source(ledger)
+                    expected,current=source(ledger)
+                    if not current or current['meeting_id']!=meeting['meeting_id']:
+                        return {'status':'SUPERSEDED','notes':[],'reserved_today':0}
                     identity=db.execute("SELECT value FROM metadata WHERE key='ledger_identity'").fetchone()
                     if not identity or identity[0]!=expected: return {'status':'SOURCE_MISMATCH','notes':[],'reserved_today':0}
                 rows=db.execute('SELECT role,model,status,note,tokens,error FROM notes WHERE slot=? AND meeting_id=?',
                                 (meeting['slot'],meeting['meeting_id']))
                 notes=[dict(role=r,model=m,status=s,note=n,tokens=t,error=e) for r,m,s,n,t,e in rows]
-                day=runtime.utc(time.time() if now is None else now)[:10]
+                instant=time.time() if now is None else now
+                has_activity=db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='activity'").fetchone()
+                beats={r:(b,f) for r,b,f in db.execute('SELECT role,beat,finished FROM activity WHERE slot=?',(meeting['slot'],))} if has_activity else {}
+                for item in notes:
+                    beat,finished=beats.get(item['role'],(None,None))
+                    status=item['status']
+                    if status=='RESERVED':
+                        status='RUNNING' if type(beat) in (float,int) and 0<=instant-beat<=8 else 'INTERRUPTED'
+                    item.update(activity=status,finished=finished)
+                day=runtime.utc(instant)[:10]
                 used=db.execute('SELECT count(*) FROM notes WHERE utc_day=?',(day,)).fetchone()[0]
                 return {'status':'LOCAL_ADVISORY_ONLY','notes':notes,'reserved_today':used}
-    except (OSError,sqlite3.Error,ValueError):
+    except (OSError,sqlite3.Error,ValueError,KeyError,TypeError):
         return {'status':'ADVISORY_UNAVAILABLE','notes':[],'reserved_today':0}
 
 def main():
