@@ -99,6 +99,16 @@ def status_of(draft,decision,now):
     return 'PENDING' if draft['created']<=now<draft['expires'] else 'EXPIRED'
 
 
+def rehearsal(draft,decided):
+    """Exact historical shadow-check receipt; no broker or ledger execution."""
+    return dict(version=1,status='SHADOW_CHECK_PASSED',checked_at=utc(decided),
+                code=draft['code'],action=draft['action'],qty=draft['qty'],
+                estimated_cost_cents=draft['cost_cents'],fee_cents=draft['fee_cents'],
+                checks=['FRESH_SESSION_AND_FEED','EXACT_QUOTE_CONTRACT_EVIDENCE',
+                        'ALL_ROLE_RULES','PAPER_RISK_AND_QUANTITY','ONE_DECISION'],
+                broker_orders_sent=0,paper_fills_committed=0)
+
+
 def projection(db,now,enabled):
     if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='chairman_drafts'").fetchone():
         return {'enabled':False,'drafts':[]}
@@ -108,7 +118,15 @@ def projection(db,now,enabled):
         draft=json.loads(encoded)
         if digest(draft)!=h:
             raise ApprovalError('DRAFT_INTEGRITY_FAILED')
-        rows.append({**draft,'digest':h,'status':status_of(draft,decision,now),'decided':decided})
+        item={**draft,'digest':h,'status':status_of(draft,decision,now),'decided':decided}
+        if decision=='APPROVE':
+            archived=db.execute("SELECT payload FROM audit_journal WHERE kind='CHAIRMAN_DECISION' AND slot=?",(draft['slot'],)).fetchall()
+            if len(archived)!=1:raise ApprovalError('DECISION_INTEGRITY_FAILED')
+            record=json.loads(archived[0][0])
+            if 'rehearsal' in record:
+                if record['rehearsal']!=rehearsal(draft,decided):raise ApprovalError('REHEARSAL_INTEGRITY_FAILED')
+                item['rehearsal']=record['rehearsal']
+        rows.append(item)
     return {'enabled':bool(enabled),'drafts':rows,'policy':'DECISION_RECORD_ONLY_NO_EXECUTION'}
 
 
@@ -139,7 +157,12 @@ def verify(db):
         if decision is not None:
             if decision not in DECISIONS or type(decided) not in (int,float) or not draft['created']<=decided<draft['expires']:
                 raise ApprovalError('INVALID_DECISION')
-            if decision_links.get(ident)!=(slot,{'id':ident,'digest':h,'decision':decision,'decided':decided}):
+            expected={'id':ident,'digest':h,'decision':decision,'decided':decided}
+            recorded=decision_links.get(ident)
+            if recorded and 'rehearsal' in recorded[1]:
+                if decision!='APPROVE':raise ApprovalError('INVALID_REHEARSAL')
+                expected['rehearsal']=rehearsal(draft,decided)
+            if recorded!=(slot,expected):
                 raise ApprovalError('DECISION_INTEGRITY_FAILED')
             seen_decision.add(ident)
         elif decided is not None:
@@ -165,6 +188,8 @@ def decide(db,ident,expected_digest,decision,mode,state,market,specs,cfg,gate,no
     if status_of(draft,None,now)!='PENDING':
         raise ApprovalError('DRAFT_EXPIRED')
     if decision=='APPROVE':
+        if cfg.get('pause_new_entries',False) is not False:
+            raise ApprovalError('NEW_ENTRIES_PAUSED')
         if gate!='READY':
             raise ApprovalError('MARKET_NO_LONGER_VERIFIED')
         # Must still be the same exact authorized quote, contract, evidence, risk and quantity.
@@ -176,5 +201,9 @@ def decide(db,ident,expected_digest,decision,mode,state,market,specs,cfg,gate,no
                       (decision,now,ident))
     if result.rowcount!=1:
         raise ApprovalError('ALREADY_DECIDED')
-    journal(db,utc(now)[:10],'CHAIRMAN_DECISION',slot,{'id':ident,'digest':h,'decision':decision,'decided':now})
-    return {'id':ident,'status':decision,'decision_time':utc(now),'scope':'DECISION_RECORD_ONLY_NO_EXECUTION'}
+    payload={'id':ident,'digest':h,'decision':decision,'decided':now}
+    if decision=='APPROVE':payload['rehearsal']=rehearsal(draft,now)
+    journal(db,utc(now)[:10],'CHAIRMAN_DECISION',slot,payload)
+    result={'id':ident,'status':decision,'decision_time':utc(now),'scope':'DECISION_RECORD_ONLY_NO_EXECUTION'}
+    if 'rehearsal' in payload:result['rehearsal']=payload['rehearsal']
+    return result

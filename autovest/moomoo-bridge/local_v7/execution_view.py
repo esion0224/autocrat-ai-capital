@@ -21,7 +21,7 @@ def project(db, state):
     return dict(as_of=state.get('last_cycle'),gate=audit.get('runtime_gate'),
                 calendar=(audit.get('session') or {}).get('status'),
                 scheduled=(audit.get('session') or {}).get('scheduled'),
-                auto_enabled=cfg.get('auto_enabled'),chairman_only=cfg.get('chairman_only'),
+                paused=cfg.get('pause_new_entries'),auto_enabled=cfg.get('auto_enabled'),chairman_only=cfg.get('chairman_only'),
                 authorized_contracts=cfg.get('authorized_contracts'),
                 candidate=audit.get('code'),review_mode=audit.get('mode'),
                 eligible_count=len(state.get('eligible',[])),halt=state.get('halt') is True,

@@ -61,9 +61,9 @@ def review(state,snap,contracts,config,now):
           'Cash floor and prior equity check')
     check('cfo',state['cents']-paper.FLOOR>=2*paper.FEE,'Fee reserve check')
     check('cto',fresh and counts[code]==1,'Fresh quote and unique symbol')
-    check('compliance',session_ok and contracts[code].get('authorized') is True and
+    check('compliance',session_ok and config.get('pause_new_entries',False) is False and contracts[code].get('authorized') is True and
           (demo or config.get('local_paper_auto') is True) and (demo or not snap.get('synthetic_demo')),
-          'Verified session and explicit paper-only enablement')
+          'Operator paused new entries' if config.get('pause_new_entries',False) is not False else 'Verified session and explicit paper-only enablement')
     check('trader',q['ask']<=q['bid']*D('1.15') and q['bid_size']>0 and q['ask_size']>0,'Spread and depth check')
     check('ceo',all(v['vote']=='APPROVE' for v in roles.values()),'Unanimous gate; cannot override risk')
     roles=workforce.route(roles)

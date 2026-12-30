@@ -24,6 +24,11 @@ assert(find(execPanel,n=>n.textContent.includes('Synthetic execution test')||n.t
 assert(find(execPanel,n=>n.textContent==='Paper buy'||n.textContent==='模拟买入').length===1);
 assert(find(execPanel,n=>n.textContent==='Paper sell'||n.textContent==='模拟卖出').length===1);
 console.log('PASS: paper execution view displays committed fixture buy/sell records');
+// Receipt display is historical, not a fill or live order permission.
+vm.runInContext("var savedDraft=JSON.stringify(last.approvals.drafts[0]);last.approvals.drafts[0].status='APPROVE';last.approvals.drafts[0].rehearsal={status:'SHADOW_CHECK_PASSED'};render()",root);
+assert(find(nodes.main,n=>n.textContent.includes('实际模拟成交：0 · 券商订单：0')).length===1);
+vm.runInContext("last.approvals.drafts[0]=JSON.parse(savedDraft);render()",root);
+console.log('PASS: approval receipt distinguished from executions');
 assert.equal(nodes.main.children.filter(n=>n.className==='chair-pane'&&!n.hidden).length,1);
 vm.runInContext("switchChairTab('staff');render()",root);
 assert.equal(vm.runInContext("activeChairTab",root),'staff');

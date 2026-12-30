@@ -167,6 +167,8 @@ def session_status(config,now):
 def safe_inputs(snap,contracts,config,mode,now):
     # Never promote synthetic/demo material into a local paper account.
     cfg=dict(config) if isinstance(config,dict) else {}
+    paused=cfg.get('pause_new_entries',False) is not False
+    if paused:cfg['local_paper_auto']=False
     market=dict(snap) if isinstance(snap,dict) else {}
     specs=contracts if isinstance(contracts,dict) else {}
     invalid_specs=any(not isinstance(k,str) or not isinstance(v,dict) for k,v in specs.items())
@@ -290,15 +292,18 @@ def run_tick(path,snap,contracts,config,*,mode='LOCAL_PAPER',now=None,fault_hook
             review_only=isinstance(config,dict) and config.get('chairman_review_only') is True
             put_meta(db,'chairman_review_only','1' if review_only else '0')
             # Shadow review can evaluate candidate entries without granting engine authority.
-            review_cfg={**cfg,'local_paper_auto':True} if review_only and gate=='READY' and cfg.get('chairman_review_only') is True else cfg
+            review_cfg={**cfg,'local_paper_auto':True} if review_only and gate=='READY' and cfg.get('chairman_review_only') is True and cfg.get('pause_new_entries',False) is False else cfg
             meeting,audit=committee.review(state,market,specs,review_cfg,now)
             if review_only:
-                if meeting and gate=='READY' and cfg.get('chairman_review_only') is True:
+                if meeting and gate=='READY' and cfg.get('chairman_review_only') is True and cfg.get('pause_new_entries',False) is False:
                     approvals.record(db,slot,mode,state,market,specs,cfg,meeting,now,journal)
                 audit['chairman_review_only']=True
                 if audit.get('mode')=='PAPER_ONLY':audit['mode']='CHAIRMAN_REVIEW'
                 meeting=None  # No simulator entry from an approval draft, even after decision.
+            if isinstance(config,dict) and config.get('pause_new_entries',False) is not False:
+                meeting=None
             audit['execution_config']={
+                'pause_new_entries':isinstance(config,dict) and config.get('pause_new_entries',False) is not False,
                 'auto_enabled':isinstance(config,dict) and config.get('local_paper_auto') is True,
                 'chairman_only':review_only,
                 'authorized_contracts':sum(1 for v in specs.values() if isinstance(v,dict)
@@ -403,6 +408,7 @@ def decide_draft(path,ident,draft_digest,decision,snap,contracts,config,*,mode='
             # Rejection remains possible with an unavailable feed; approval must be fresh.
             if isinstance(config,dict) and config.get('chairman_review_only') is True:
                 cfg['chairman_review_only']=True
+            if isinstance(config,dict) and config.get('pause_new_entries',False) is not False:cfg['pause_new_entries']=True
             return approvals.decide(db,ident,draft_digest,decision,mode,state,market,specs,cfg,gate,now,journal)
 
 def inbox_snapshot(path,now=None):
