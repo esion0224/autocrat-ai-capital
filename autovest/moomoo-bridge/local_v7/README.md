@@ -1,26 +1,12 @@
-# AUTOVEST Local V7 · 开发预览
+# AUTOVEST V7.4 本地模拟预览
 
-仅本地模拟。旧版不迁移，不读取 V6 账本。先关闭占用 8768 的旧程序。
-Windows Python 3.10+，安装 moomoo-api==10.13.7308 与 tzdata，登录本机 OpenD 11111 后运行 start_v7.bat。
-测试使用虚构输入和临时数据库。页面仅监听 127.0.0.1，随机地址请勿分享。
-不调用 Claude，不上传账户资料。OpenD 查询仍需券商连接及相应数据权限。
-默认查询原有五只美股，仅显示，默认无可交易标的。账户查询失败不会将余额当作零。
+先关闭旧版并备份用户目录下的 .autovest-v7 文件夹。新旧版不要交替写入。Windows Python 3.10+ 需纽约和新加坡时区数据，缺失时运行 python -m pip install tzdata。
+双击 start_v74.bat，测试通过后自动打开本机页面。默认离线，保留 V7.3 的 14 角色规则和可选本地意见，详见 V7.3_CHANGELOG.md。无须 Vercel 访问码。不得分享随机本机 URL。
+运行 python demo_workforce.py 生成 office_preview_v74.html，双击查看合成办公室。运行 python -m unittest -q 和 node test_office_js.cjs 验证。
 
-## 本地输入
-在用户目录 .autovest-v7 下保存 UTF-8 JSON，写入时用临时文件原子替换。
-contracts.json 为代码到配置的映射。默认空对象。仅在确认个人使用、实时权限、USD、常规交易时段与合约条款后配置。
-股票字段 kind=stock, currency=USD, authorized=true。期权 kind=option，另需 owner 为 US. 开头的正股代码，adjusted=false。
-额外代码最多十个。期权须同时返回标准乘数及规模 100，无法确认时拦截。权限由使用者核实，时戳检查不能证明实时授权。
-meeting.json 是受信本地输入，并无签名验证，不能证明 AI 真实参会。字段见 test_local.py 的 vote。
-必须有唯一 meeting_id、issued 秒级时间戳、精确 code、mode PAPER_ONLY、action BUY 和全部 14 票 APPROVE。
-不要导入外部未知审批文件。无自动审批生成器。纸面退出独立运行。
-paper.sqlite 存放独立模拟账本，不应放入网盘或版本控制。
-
-## 模拟规则
-每约 60 秒检查，开仓审核间隔至少 900 秒。限多头整股与买入标准期权。
-起始 USD 300，预算取 21、权益 7% 和现金扣除 240 及预留卖出费用三者最小值。
-入场按卖价上浮 0.2%，出场按买价下调 0.2%，每边费用 0.50，金额保守取整到美分。
-止损按价格下跌 5%，止盈需上涨 10% 且扣费后盈利。权益按净退出值，低于或等于 240 永久熔断。
-报价超过 90 秒、缺失或过期合约不作虚拟结算，权益显示未知并阻止新仓。其他可报价持仓仍检查退出。
-常规时段仅检查纽约工作日时钟，无节假日、提前收市、行权或公司行动处理。到期前 24 小时尝试模拟平仓。
-无法保证成交。日志仅保留最近 2000 条。不要用于真实交易。
+## 日历
+纽约时间 09:30 至 16:00，提前收市日统一截止 13:00，结束时刻不包含在内。仅保守采用 NYSE 股票核心时段，未覆盖特别期权时段、临时停牌、临时休市和其他市场差异。
+来源 https://ir.theice.com/press/news-details/2025/NYSE-Group-Announces-2026-2027-and-2028-Holiday-and-Early-Closings-Calendar/default.aspx
+离线表只覆盖 2026 至 2028，超出范围暂停。默认仍要求逐日核准。可在 .autovest-v7/committee.json 设置 use_nyse_calendar 为布尔值 true，允许使用计划时段。手工 verified_sessions 日期键为 YYYY-MM-DD，值为纽约午夜起算的收市分钟，可缩短时段，不可延长或放开休市日。无效当日设置暂停。日历选项不启用模拟开仓。计划时段只作参考，不证明行情有效或已获许可。
+独立开关 local_paper_auto 默认 false。缺少证据或权限时不开仓。只读 OpenD 需另行核实授权、版本 moomoo-api==10.13.7308 和本机登录状态，使用 start_readonly_opend.bat。不会向券商发出订单。不调用云端 Claude，不上传账户。未经 Windows 和真实 OpenD 联调。
+V7_HISTORY.md 仅为最初版本的历史说明，旧版 meeting.json 不作为当前调度器审批入口。

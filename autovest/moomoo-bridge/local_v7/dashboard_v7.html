@@ -1,3 +1,100 @@
-<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AUTOVEST V7 Local</title><style>body{background:#081429;color:#eee;font:16px system-ui;margin:24px}h1,h2{color:#d4af37}section{background:#11244a;padding:18px;margin:16px 0;border-radius:12px;overflow:auto}table{border-collapse:collapse;width:100%}td,th{padding:8px;text-align:left;border-bottom:1px solid #526078}button{padding:8px}pre{white-space:pre-wrap}</style><h1>AUTOVEST AI CAPITAL · V7 Local</h1><button id="lang">English</button><p id="status"></p><main id="main"></main><script>
-let zh=true,last=null;const tr=(a,b)=>zh?a:b;const el=(tag,text,parent)=>{let n=document.createElement(tag);n.textContent=text;parent.append(n);return n};const fmt=v=>v==null?'—':(typeof v==='number'?v.toLocaleString(undefined,{maximumFractionDigits:4}):String(v));function table(parent,items,fields){let t=el('table','',parent),h=el('tr','',t);fields.forEach(([k,l])=>el('th',l,h));items.forEach(o=>{let r=el('tr','',t);fields.forEach(([k])=>el('td',fmt(o[k]),r))})}function render(){document.documentElement.lang=zh?'zh':'en';document.getElementById('lang').textContent=zh?'English':'中文';let m=document.getElementById('main');m.replaceChildren();let s=last;document.getElementById('status').textContent=tr('本地只读 · 禁止交易及云端上传','Local read only · No orders or cloud upload')+' | '+(s?.status||'offline')+' | '+(s?.updated?new Date(s.updated*1000).toLocaleString():'—');if(!s)return;if(s.error)el('p',s.error,m);let a4=el('section','',m),b=s.paper;el('h2',tr('独立模拟交易账本','Independent paper ledger'),a4);el('p',tr('股票与期权共用模拟资金 · 仅接受本地审批文件 · 未连接 Claude','Shared stock and option cash · Local approvals only · No Claude'),a4);if(b){if(b.missing?.length)el('p',tr('无法估值，暂停开仓 ','Unpriced, entries blocked ')+b.missing.join(', '),a4);el('p',b.error||('USD '+fmt(b.equity)+' | Cash '+fmt(b.cash)+' | Halt '+fmt(b.halt)),a4);table(a4,Object.entries(b.positions||{}).map(([code,p])=>({code,...p})),[['code','Code'],['qty','Qty'],['entry','Entry'],['mult','×'],['mark',tr('净平仓估值','Net exit USD')]]);table(a4,(b.events||[]).slice(-20).reverse(),[['utc','UTC'],['message','Log']])}let rep=el('section','',m);el('h2',tr('每日审计报告 (UTC)','Daily audit (UTC)'),rep);let rr=s.report||{};el('p',tr('仅统计保留的本地日志；权益可能过期','Retained local logs only; equity may be stale'),rep);table(rep,[rr],[['utc_day','UTC'],['buys','Buys'],['sells','Sells'],['blocks','Blocks'],['equity_usd','USD']]);let c=el('section','',m);el('h2',tr('本地策略委员会','Local strategy committee'),c);let a=s.analysis||{};el('p',a.provider||'Waiting',c);el('p','Risk: '+fmt(a.risk)+' | '+fmt(a.utc),c);el('p',tr('有效行情','Eligible quotes')+': '+(a.eligible||[]).join(', '),c);el('p','Options: '+fmt(a.options)+' | News: '+fmt(a.news)+' | Financials: '+fmt(a.financials),c);el('p','Cloud calls: '+fmt(a.cloud_calls),c);for(let k of ['REAL','SIMULATE']){let a=s.accounts[k],p=el('section','',m);el('h2',k==='REAL'?tr('真实账户','Real account'):tr('模拟账户','Simulated account'),p);if(!a||a.error){el('p',a?.error||'—',p);continue}table(p,a.funds,[['currency',tr('汇总币种','Currency')],['total_assets',tr('总资产','Assets')],['cash',tr('现金','Cash')],['power',tr('购买力','Buying power')],['market_val',tr('市值','Market value')]]);let f=a.funds[0]||{};el('p','SGD '+fmt(f.sgd_cash??f.sg_cash)+' | USD '+fmt(f.usd_cash??f.us_cash)+' | HKD '+fmt(f.hk_cash??f.hkd_cash),p);el('p',tr('原币现金；缺失不换算','Native cash; no inferred FX'),p);el('h3',tr('持仓','Positions'),p);if(!a.positions.length)el('p',tr('无持仓','No positions'),p);else table(p,a.positions,[['code','Code'],['qty',tr('数量','Qty')],['currency','Currency'],['market_val','Value'],['pl_val','P/L']])}let p=el('section','',m);el('h2',tr('美股行情快照','US quote snapshots'),p);el('p',tr('交易所时间原样显示；模拟估值需通过本地授权及时间检查。','Exchange timestamps as returned; Paper valuation requires permission and time checks.'),p);let q=s.quotes.map(x=>({...x,freshness:s.status==='connected'&&b?.eligible?.includes(x.code)?tr('上轮通过','Last check passed'):tr('未验证／可能过期','Unverified / potentially stale')}));table(p,q,[['code','Code'],['last_price','USD'],['volume','Volume'],['update_time','Exchange time'],['freshness','Status']])}async function refresh(){try{let r=await fetch(location.pathname+'/data',{cache:'no-store'});if(!r.ok)throw Error();last=await r.json()}catch{last=null}render()}document.getElementById('lang').onclick=()=>{zh=!zh;render()};refresh();setInterval(refresh,5000);
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AUTOVEST V7.4 Local</title><style>body{background:#081429;color:#eee;font:16px system-ui;margin:24px}h1,h2{color:#d4af37}section{background:#11244a;padding:18px;margin:16px 0;border-radius:12px;overflow:auto}table{border-collapse:collapse;width:100%}td,th{padding:8px;text-align:left;border-bottom:1px solid #526078}button{padding:8px}pre{white-space:pre-wrap}.office{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.desk{border:1px solid #405677;border-radius:10px;padding:14px;background:#0c1930;box-shadow:0 5px 0 #050d1b}.desk strong{display:block;color:#e7c477;margin-bottom:6px}.desk p{font-size:13px;margin:6px 0;color:#abbdd7}.approve{color:#5de3a4}.hold{color:#e9be74}.office-view{background:#0a1427;border:1px solid #3d567b;border-radius:14px;overflow:hidden}.office-canvas{display:block;width:100%;height:auto;cursor:pointer}.office-controls{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;gap:12px;flex-wrap:wrap}.office-controls button,.desk{cursor:pointer;color:#edf2f9}.office-controls button{background:#1b304d;border:1px solid #7e98b5;border-radius:7px}.office-legend{font-size:12px;color:#b8c7da}.office-detail{margin:12px 0;padding:12px 16px;border:1px solid #405677;border-radius:9px;background:#0c1930}.office-detail h3{color:#e6c481;margin:0 0 8px}.office-detail p{overflow-wrap:anywhere;font-size:13px}.desk{text-align:left;font:inherit;min-width:0}.desk:focus-visible,.office-controls button:focus-visible{outline:2px solid #e6c481}.metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.metric{background:#0c1930;border:1px solid #405677;border-radius:8px;padding:12px;overflow-wrap:anywhere}.metric strong{display:block;color:#e7c477;margin-top:8px}td{overflow-wrap:anywhere}@media(max-width:550px){body{margin:12px}section{padding:12px}}</style><h1>AUTOVEST AI CAPITAL · V7.4 Local</h1><button id="lang">English</button><p id="status"></p><main id="main"></main><script>
+let officeAngle=0,officeSelection='ceo';
+const deskLayout=[
+ ['news',1.45,1.35],['earnings',3,1.35],['technical',4.55,1.35],['macro',6.1,1.35],
+ ['intelligence',1.45,3.15],['options',3.65,3.15],['quant',5.85,3.15],
+ ['cro',8.25,1.35],['cfo',10.5,1.35],['cto',8.25,3.15],['compliance',10.5,3.15],
+ ['cio',2.15,6.25],['trader',5.15,6.25],['ceo',9.45,6.25]
+];
+const employeeNames={news:'新闻',earnings:'财报',technical:'技术',options:'期权',macro:'宏观',intelligence:'情报',quant:'量化',cio:'投资官',cro:'风控官',cfo:'财务官',cto:'技术官',compliance:'合规官',ceo:'执行官',trader:'模拟交易员'};
+function officeScene(canvas,tasks,selectRole){
+ const ctx=canvas.getContext('2d');if(!ctx)return;
+ const W=canvas.width,H=canvas.height,scale=53,theta=Math.PI/4+officeAngle*Math.PI/2;
+ const C=Math.cos(theta),S=Math.sin(theta);
+ const P=(x,y,z)=>{let xx=x-6,zz=z-4.4;return {x:W/2+(xx*C-zz*S)*scale,y:H/2+48+(xx*S+zz*C)*scale*.53-y*scale,depth:xx*S+zz*C}};
+ const polygon=(points,fill,stroke)=>{ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke()}};
+ const floor=(x,z,w,d,fill)=>polygon([P(x,0,z),P(x+w,0,z),P(x+w,0,z+d),P(x,0,z+d)],fill,'#476080');
+ function box(x,z,w,d,y,h,top,side1,side2){
+   let lower=[P(x,y,z),P(x+w,y,z),P(x+w,y,z+d),P(x,y,z+d)];
+   let upper=[P(x,y+h,z),P(x+w,y+h,z),P(x+w,y+h,z+d),P(x,y+h,z+d)];
+   let faces=[0,1,2,3].map(i=>({i,j:(i+1)%4,depth:(lower[i].depth+lower[(i+1)%4].depth)/2})).sort((a,b)=>a.depth-b.depth);
+   for(let f of faces)polygon([lower[f.i],lower[f.j],upper[f.j],upper[f.i]],f.i%2?side1:side2);
+   polygon(upper,top,'#405779');
+ }
+ ctx.clearRect(0,0,W,H);ctx.fillStyle='#0a1427';ctx.fillRect(0,0,W,H);
+ box(0,0,12,8.8,-.16,.16,'#263958','#14263e','#192e47');
+ floor(.3,.3,6.6,4.0,'#1e3652');floor(7.2,.3,4.5,4.0,'#2d374c');floor(.3,4.7,6.6,3.8,'#23374a');floor(7.2,4.7,4.5,3.8,'#353943');
+ const label=(x,z,t)=>{let p=P(x,.02,z);ctx.font='bold 12px system-ui';ctx.fillStyle='#aabbd3';ctx.textAlign='center';ctx.fillText(t,p.x,p.y)};
+ label(3.6,.68,tr('研究部','RESEARCH'));label(9.45,.68,tr('风控与合规','CONTROL'));
+ label(3.6,5.08,tr('投资部','INVESTMENT'));label(9.45,5.08,tr('执行部','EXECUTIVE'));
+ const hit=[];
+ for(let [role,x,z] of [...deskLayout].sort((a,b)=>P(a[1],0,a[2]).depth-P(b[1],0,b[2]).depth)){
+   const task=tasks.find(t=>t.role===role),color=task?.vote==='APPROVE'?'#55d6a4':task?.vote==='HOLD'?'#edbf70':'#7b91ad';
+   if(officeSelection===role)floor(x-.66,z-.56,1.32,1.12,'#6e5e38');
+   box(x-.50,z-.29,1,.58,0,.10,'#334d70','#1a2c47','#1b304d');
+   box(x-.46,z-.26,.92,.52,.35,.12,'#c09c5a','#856738','#947746');
+   box(x-.40,z-.18,.10,.10,.10,.25,'#59708b','#2c405a','#3a506a');
+   box(x+.30,z-.18,.10,.10,.10,.25,'#59708b','#2c405a','#3a506a');
+   box(x-.23,z-.19,.46,.08,.47,.30,'#7893ad','#354f70','#3b5676');
+   box(x-.14,z+.37,.28,.28,.0,.42,color,'#253f59','#3d5b77');
+   box(x-.12,z+.39,.24,.24,.42,.24,'#d8bb99','#ad9276','#b69d85');
+   let p=P(x,.95,z);ctx.textAlign='center';ctx.font='bold 12px system-ui';ctx.fillStyle='#0a1526';
+   const label=role.toUpperCase(),tw=ctx.measureText(label).width+14;
+   ctx.fillRect(p.x-tw/2,p.y-15,tw,19);ctx.fillStyle=color;ctx.fillText(label,p.x,p.y);
+   hit.push({role,x:p.x,y:p.y+18});
+ }
+ canvas.onclick=e=>{let b=canvas.getBoundingClientRect(),x=(e.clientX-b.left)*W/b.width,y=(e.clientY-b.top)*H/b.height;
+   let p=hit.map(o=>({...o,d:Math.hypot(x-o.x,y-o.y)})).sort((a,b)=>a.d-b.d)[0];
+   if(p&&p.d<48)selectRole(p.role);
+ };
+}
+function renderOffice(s,m){
+ const office=el('section','',m),o=s.office||{},lastMeeting=o.latest,roles=lastMeeting?.tasks||[],ad=s.advisory||{};
+ el('h2',tr('3D AI Office · 部门协作','3D AI Office · Department workflow'),office);
+ el('p',tr('可旋转低多边形办公室；颜色反映最近一次实际本地规则任务，不代表独立AI模型正在运行。','Rotatable low-poly office. Colors show the latest persisted rule checks, not independently running LLMs.'),office);
+ el('p',tr('上次会议：','Last meeting: ')+fmt(lastMeeting?.started_utc)+' | '+fmt(lastMeeting?.decision)+' | '+fmt(lastMeeting?.gate),office);
+ const view=el('div','',office);view.className='office-view';
+ const canvas=el('canvas','',view);canvas.width=960;canvas.height=650;canvas.className='office-canvas';canvas.setAttribute('aria-label',tr('14名员工办公位置','Office layout for 14 roles'));
+ const controls=el('div','',view);controls.className='office-controls';
+ const rotate=el('button',tr('旋转视角','Rotate view'),controls);
+ const legend=el('span',tr('绿色：批准　金色：暂停　灰色：待命','Green: approve · Gold: hold · Grey: idle'),controls);
+ legend.className='office-legend';
+ const details=el('div','',office);details.className='office-detail';
+ function select(role){officeSelection=role;showDetail();officeScene(canvas,roles,select)}
+ function showDetail(){
+   details.replaceChildren();const r=roles.find(t=>t.role===officeSelection),emp=(o.roster||[]).find(t=>t.role===officeSelection),note=(ad.notes||[]).find(t=>t.role===officeSelection);
+   el('h3',tr(employeeNames[officeSelection],emp?.title||officeSelection.toUpperCase())+' · '+officeSelection.toUpperCase(),details);
+   el('p',tr('部门：','Department: ')+fmt(emp?.department)+' | '+tr('任务结果：','Task result: ')+fmt(r?.vote),details);
+   el('p',tr('职责检查：','Rule check: ')+fmt(r?.reason),details);
+   el('p',tr('协作交接：','Handoffs: ')+(r?.handoffs||[]).map(x=>x.role.toUpperCase()+': '+x.vote).join(' · '),details);
+   el('p',tr('累计审查：','Reviews: ')+fmt(emp?.reviews)+' | '+tr('暂停：','Holds: ')+fmt(emp?.holds)+' | '+tr('交接：','Handoffs: ')+fmt(emp?.handoffs),details);
+   for(const past of (emp?.memory||[]).slice(0,3))el('p',past.task_id+' · '+past.vote+' · '+past.reason,details);
+   el('p',tr('本地模型意见（不改变投票）：','Local model advisory (cannot change votes): ')+fmt(note?.status||ad.status||'NOT_RUN'),details);
+   if(note?.model)el('p',note.model,details);
+   if(note?.note)el('p',note.note,details);
+ }
+ rotate.onclick=()=>{officeAngle=(officeAngle+1)%4;officeScene(canvas,roles,select)};
+ officeScene(canvas,roles,select);showDetail();
+ const desks=el('div','',office);desks.className='office';
+ for(let role of Object.keys(employeeNames)){
+   const r=roles.find(t=>t.role===role),desk=el('button','',desks);desk.className='desk';desk.onclick=()=>select(role);
+   el('strong',tr(employeeNames[role],role.toUpperCase()),desk);const status=el('span',r?.vote||tr('待命','IDLE'),desk);status.className=r?.vote==='APPROVE'?'approve':'hold';
+   el('p',r?.reason||'—',desk);
+ }
+ el('p',tr('本地模型今日保留次数：','Local model calls reserved today: ')+fmt(ad.reserved_today)+' · '+tr('默认未启用。','Disabled by default.'),office);
+}
+
+
+let zh=true,last=null;const tr=(a,b)=>zh?a:b;const el=(tag,text,parent)=>{let n=document.createElement(tag);n.textContent=text;parent.append(n);return n};const fmt=v=>v==null?'—':(typeof v==='number'?v.toLocaleString(undefined,{maximumFractionDigits:4}):String(v));function table(parent,items,fields){let t=el('table','',parent),h=el('tr','',t);fields.forEach(([k,l])=>el('th',l,h));items.forEach(o=>{let r=el('tr','',t);fields.forEach(([k])=>el('td',fmt(o[k]),r))})}function render(){document.documentElement.lang=zh?'zh':'en';document.getElementById('lang').textContent=zh?'English':'中文';let m=document.getElementById('main');m.replaceChildren();let s=last;document.getElementById('status').textContent=tr('本地只读 · 禁止交易及云端上传','Local read only · No orders or cloud upload')+' | '+(s?.status||'offline')+' | '+(s?.updated?new Date(s.updated*1000).toLocaleString():'—');if(!s)return;if(s.error)el('p',s.error,m);let life=el('section','',m);el('h2',tr('自动运行与审计','Runtime & audit'),life);let h=s.scheduler||{},metrics=el('div','',life);metrics.className='metric-grid';let metric=(label,value)=>{let d=el('div','',metrics);d.className='metric';el('span',label,d);el('strong',fmt(value),d)};const cal=h.session;
+if(cal){
+ const label={OPEN:tr('计划时段内','In session'),MARKET_CLOSED:tr('非交易时段','Outside session'),CALENDAR_INVALID:tr('日历配置错误','Invalid schedule'),CALENDAR_UNVERIFIED:tr('时段未核准','Session not verified')};
+ metric(tr('上次检查 · 纽约','Last check · New York'),cal.day+' · '+(label[cal.status]||'—'));
+ metric(tr('当日时段 · 纽约','Effective · NY'),cal.effective?.ny||'—');
+ metric(tr('当日时段 · 新加坡','Effective · SG'),cal.effective?.sg||'—');
+ metric(tr('当前或下次计划时段 · 新加坡','Current or next scheduled · SG'),cal.scheduled?.sg||'—');
+ el('p',cal.version+tr(' · 离线日历，不代表实时开市或行情授权。',' · Offline schedule only. Live status and permission unverified.'),life);
+ const reasons={SOURCE_UNVERIFIED:tr('未连接已验证的行情来源','No verified market source'),STALE_OR_DISCONNECTED:tr('行情过期或已断线','Stale or disconnected'),CONTRACT_CONFIG_INVALID:tr('合约设置有误','Invalid contract settings'),NON_JSON_INPUT:tr('行情或配置格式错误','Invalid input')};
+ if(h.status!=='READY')el('p',tr('暂停原因 · ','Paused · ')+(reasons[h.status]||label[h.status]||h.status),life);
+}
+metric(tr('运行模式','Mode'),h.mode||'LOCAL_PAPER');metric(tr('调度状态','Scheduler'),h.status);metric(tr('上次执行结果','Last outcome'),h.last_outcome);metric(tr('上次执行 UTC','Last run UTC'),h.last_run);metric(tr('下次调度 UTC','Next slot UTC'),h.next_slot_utc);metric(tr('上轮缺失时段','Missed slots (last run)'),h.missed_slots);metric(tr('审计日志条数','Audit records'),h.journal_entries);metric(tr('启动审计检查','Startup audit check'),h.startup_audit_verified===true?tr('已通过','Verified'):tr('待确认','Pending'));if(h.config_errors?.length)el('p',tr('配置异常：','Config errors: ')+h.config_errors.join(', '),life);if(h.retry_seconds)el('p',tr('将在指定秒数后重试：','Retry in seconds: ')+h.retry_seconds,life);if(h.status==='AUDIT_HALT')el('p',tr('审计完整性失败，已停止模拟交易。','Audit integrity failed; paper operations halted.'),life);el('p',tr('仅本地运行；不追溯补单。模拟估值时间：','Local only; no backfill. Valuation time: ')+fmt(h.valuation_as_of),life);renderOffice(s,m);let a4=el('section','',m),b=s.paper;el('h2',tr('独立模拟交易账本','Independent paper ledger'),a4);el('p',tr('股票与期权共用模拟资金 · 内置本地规则委员会 · 未连接外部AI','Shared stock and option cash · Built-in local rule committee · No external AI'),a4);if(b){if(b.missing?.length)el('p',tr('无法估值，暂停开仓 ','Unpriced, entries blocked ')+b.missing.join(', '),a4);el('p',b.error||('USD '+fmt(b.equity)+' | Cash '+fmt(b.cash)+' | Halt '+fmt(b.halt)),a4);table(a4,Object.entries(b.positions||{}).map(([code,p])=>({code,...p})),[['code','Code'],['qty','Qty'],['entry','Entry'],['mult','×'],['mark',tr('净平仓估值','Net exit USD')]]);table(a4,(b.events||[]).slice(-20).reverse(),[['utc','UTC'],['message','Log']])}let rep=el('section','',m);el('h2',tr('每日审计报告 (UTC)','Daily audit (UTC)'),rep);let rr=s.report||{};el('p',tr('持久化审计日志；旧版仅迁移保留记录。权益可能尚未更新。','Durable journal; legacy history may be incomplete. Equity may be stale.'),rep);table(rep,[rr],[['utc_day','UTC'],['buys','Buys'],['sells','Sells'],['blocks','Blocks'],['equity_usd','USD'],['realized_pnl_usd',tr('已实现盈亏 USD','Realized P/L USD')]]);el('p',tr('审计覆盖起点：','Audit coverage starts: ')+fmt(rr.coverage_start),rep);let c=el('section','',m);el('h2',tr('本地策略委员会','Local strategy committee'),c);let a=s.analysis||{};el('p',a.provider||'Waiting',c);el('p','Risk: '+fmt(a.risk)+' | '+fmt(a.utc),c);el('p',tr('有效行情','Eligible quotes')+': '+(a.eligible||[]).join(', '),c);el('p','Options: '+fmt(a.options)+' | News: '+fmt(a.news)+' | Financials: '+fmt(a.financials),c);el('p','Cloud calls: '+fmt(a.cloud_calls),c);for(let k of ['REAL','SIMULATE']){let a=(s.accounts||{})[k],p=el('section','',m);el('h2',k==='REAL'?tr('真实账户','Real account'):tr('模拟账户','Simulated account'),p);if(!a||a.error){el('p',a?.error||'—',p);continue}table(p,a.funds,[['currency',tr('汇总币种','Currency')],['total_assets',tr('总资产','Assets')],['cash',tr('现金','Cash')],['power',tr('购买力','Buying power')],['market_val',tr('市值','Market value')]]);let f=a.funds[0]||{};el('p','SGD '+fmt(f.sgd_cash??f.sg_cash)+' | USD '+fmt(f.usd_cash??f.us_cash)+' | HKD '+fmt(f.hk_cash??f.hkd_cash),p);el('p',tr('原币现金；缺失不换算','Native cash; no inferred FX'),p);el('h3',tr('持仓','Positions'),p);if(!a.positions.length)el('p',tr('无持仓','No positions'),p);else table(p,a.positions,[['code','Code'],['qty',tr('数量','Qty')],['currency','Currency'],['market_val','Value'],['pl_val','P/L']])}let p=el('section','',m);el('h2',tr('美股行情快照','US quote snapshots'),p);el('p',tr('交易所时间原样显示；模拟估值需通过本地授权及时间检查。','Exchange timestamps as returned; Paper valuation requires permission and time checks.'),p);let q=(s.quotes||[]).map(x=>({...x,freshness:s.status==='connected'&&b?.eligible?.includes(x.code)?tr('上轮通过','Last check passed'):tr('未验证／可能过期','Unverified / potentially stale')}));table(p,q,[['code','Code'],['last_price','USD'],['volume','Volume'],['update_time','Exchange time'],['freshness','Status']])}async function refresh(){try{let r=await fetch(location.pathname+'/data',{cache:'no-store'});if(!r.ok)throw Error();last=await r.json()}catch{last=null}render()}document.getElementById('lang').onclick=()=>{zh=!zh;render()};refresh();setInterval(refresh,5000);
 </script></html>

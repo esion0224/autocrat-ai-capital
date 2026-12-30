@@ -1,6 +1,7 @@
 """Local long-only paper accounting. No broker imports or network."""
 import json
 import re
+import sessions
 import sqlite3
 import time
 from datetime import datetime, timezone
@@ -24,7 +25,7 @@ def quote(raw, now, contracts):
     spec = contracts[code]
     stamp = datetime.strptime(raw['update_time'], '%Y-%m-%d %H:%M:%S').replace(tzinfo=NY)
     current = datetime.fromtimestamp(now, NY)
-    if not (0 <= now-stamp.timestamp() <= 90 and current.weekday() < 5
+    if not (0 <= now-stamp.timestamp() <= 90 and current.weekday() < 5 and current.hour*60+current.minute < (sessions.limit(current.date()) or 0)
             and 570 <= stamp.hour*60+stamp.minute <= current.hour*60+current.minute < 960
             and current.date() == stamp.date() and raw['suspension'] is False
             and spec['currency'] == 'USD' and spec['authorized'] is True):
@@ -69,10 +70,13 @@ def proceeds(q, qty):
     return int((q['bid']*D('0.998')*100*q['mult']*qty).to_integral_value(rounding=ROUND_DOWN))-FEE
 
 
-def cycle(s, snap, contracts, meeting, now):
+def cycle(s, snap, contracts, meeting, now, event_sink=None):
     utc = datetime.fromtimestamp(now,timezone.utc).isoformat()
-    def log(msg):
-        s['events'].append(dict(utc=utc,message=msg))
+    def log(msg, **details):
+        event=dict(utc=utc,message=msg,**details)
+        if event_sink is not None:
+            event_sink(event)
+        s['events'].append(event)
         s['events']=s['events'][-2000:]
     if s['last_cycle'] is not None and now <= s['last_cycle']:
         raise ValueError('Non-increasing clock')
@@ -113,13 +117,15 @@ def cycle(s, snap, contracts, meeting, now):
         reason=('HALT' if s['halt'] else 'EXPIRY' if p['expiry'] and p['expiry']-now<=86400
                 else 'STOP' if q['bid']<=D(str(p['entry']))*D('0.95') else 'TARGET' if q['bid']>=D(str(p['entry']))*D('1.10') and value>p['cost'] else None)
         if reason:
-            if q['bid_size']<p['qty']:
+            if q['bid_size']<p['qty'] or value<0:
                 log('BLOCK exit depth '+k)
                 continue
             s['cents']+=value
             del pos[k]
             closed=True
-            log(f"PAPER SELL {k} x{p['qty']} {reason} net USD {value/100:.2f} fee 0.50")
+            log(f"PAPER SELL {k} x{p['qty']} {reason} net USD {value/100:.2f} fee 0.50",
+                kind='SELL', code=k, qty=p['qty'], reason=reason, proceeds_cents=value,
+                cost_cents=p['cost'], realized_cents=value-p['cost'], fee_cents=FEE)
     due=s['last_entry_review'] is None or now-s['last_entry_review']>=900
     if not valid or eq is None:
         log('BLOCK missing or stale quotes')
@@ -143,21 +149,33 @@ def cycle(s, snap, contracts, meeting, now):
                 s['cents']-=cost
                 pos[k]=dict(qty=qty,entry=unit/(100*q['mult']),cost=cost,mult=q['mult'],
                             expiry=q['expiry'],mark=proceeds(q,qty)/100,meeting=meeting['meeting_id'])
-                log(f'PAPER BUY {k} x{qty} debit USD {cost/100:.2f} fee 0.50')
+                log(f'PAPER BUY {k} x{qty} debit USD {cost/100:.2f} fee 0.50',
+                    kind='BUY', code=k, qty=qty, cost_cents=cost, fee_cents=FEE)
     s.update(cash=s['cents']/100,equity=None if equity() is None else equity()/100,
              eligible=sorted(valid),missing=sorted(pos.keys()-valid.keys()))
     return s
 
 
-def run(path,snap,contracts,meeting=None,now=None):
+def run(path,snap,contracts,meeting=None,now=None,committee_config=None):
     db=sqlite3.connect(path,timeout=5)
     try:
         with db:
             db.execute('BEGIN IMMEDIATE')
             db.execute('CREATE TABLE IF NOT EXISTS ledger(id INTEGER PRIMARY KEY, state TEXT NOT NULL)')
+            if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='runtime_meta'").fetchone():
+                if db.execute("SELECT 1 FROM runtime_meta WHERE key='mode'").fetchone():
+                    raise RuntimeError('Scheduler-owned ledger; use runtime.run_tick')
             row=db.execute('SELECT state FROM ledger WHERE id=1').fetchone()
             s=json.loads(row[0]) if row else initial()
-            cycle(s,snap,contracts,meeting,time.time() if now is None else now)
+            now=time.time() if now is None else now
+            if committee_config is not None:
+                from committee import review
+                # Never accept caller-supplied votes in the automated runtime.
+                meeting,audit=review(s,snap,contracts,committee_config,now)
+                s['committee']=audit
+                s.setdefault('committee_history',[]).append(audit)
+                s['committee_history']=s['committee_history'][-300:]
+            cycle(s,snap,contracts,meeting,now)
             db.execute('INSERT OR REPLACE INTO ledger VALUES(1,?)',(json.dumps(s,allow_nan=False),))
         return s
     finally:

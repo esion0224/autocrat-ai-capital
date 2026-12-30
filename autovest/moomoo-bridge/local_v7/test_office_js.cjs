@@ -1,0 +1,32 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const content=fs.readFileSync('office_preview_v74.html','utf8');
+const script=content.match(/<script>([\s\S]*?)<\/script>/)[1];
+let operations=[];
+class Element{
+ constructor(tag){this.tag=tag;this.children=[];this.textContent='';this.className='';this.width=0;this.height=0;}
+ append(n){this.children.push(n)}
+ replaceChildren(){this.children=[]}
+ setAttribute(k,v){this[k]=v}
+ getContext(){return context}
+ getBoundingClientRect(){return {left:0,top:0,width:this.width,height:this.height}}
+}
+const context=new Proxy({measureText:t=>({width:t.length*7})},{get:(obj,s)=>obj[s]??((...a)=>{operations.push([s,...a])}),set:(obj,s,v)=>{obj[s]=v;return true}});
+const nodes={main:new Element('main'),lang:new Element('button'),status:new Element('p')};
+const doc={documentElement:{},getElementById:k=>nodes[k],createElement:t=>new Element(t)};
+const root={document:doc,fetch:()=>{throw Error('Offline preview made network request')},setInterval:()=>{throw Error('Unexpected network polling')},console,Date,Math};
+vm.createContext(root);vm.runInContext(script,root);
+function find(n,p){let a=p(n)?[n]:[];for(let c of n.children)a.push(...find(c,p));return a}
+assert.equal(find(nodes.main,n=>n.className==='desk').length,14);
+assert.equal(find(nodes.main,n=>n.className==='office-canvas').length,1);
+assert(operations.some(o=>o[0]==='fillText'&&o[1]==='CEO'));
+assert(operations.some(o=>o[0]==='fillText'&&o[1]==='CRO'));
+const office=()=>find(nodes.main,n=>n.className==='office-detail')[0];
+const desk=find(nodes.main,n=>n.className==='desk').find(n=>n.children[0].textContent==='风控官');
+desk.onclick();assert(office().children[0].textContent.includes('CRO'));
+const rotate=find(nodes.main,n=>n.tag==='button'&&n.textContent==='旋转视角')[0];
+const old=JSON.stringify(operations.slice(-100));operations=[];rotate.onclick();assert.notEqual(JSON.stringify(operations.slice(-100)),old);
+nodes.lang.onclick();assert.equal(doc.documentElement.lang,'en');
+assert(find(nodes.main,n=>n.tag==='h2'&&n.textContent.includes('Department workflow')).length===1);
+console.log('PASS: isolated static preview; 14 desks, canvas calls, selection, rotation, language; no polling');
+assert(find(nodes.main,n=>n.textContent.includes('Effective · SG')).length);
+assert(find(nodes.main,n=>n.textContent.includes('12-29 22:30 → 12-30 05:00')).length);

@@ -1,4 +1,7 @@
 import paper
+import runtime
+import model_router
+import argparse
 import json, math, time, threading, secrets, webbrowser
 from datetime import datetime, timezone
 from pathlib import Path
@@ -7,7 +10,7 @@ from importlib.metadata import version
 HOST='127.0.0.1'; PORT=8768; INTERVAL=60
 SYMBOLS=['US.INTC','US.NVDA','US.AMD','US.TSLA','US.PLTR']
 TOKEN=secrets.token_urlsafe(32)
-STATE={'status':'connecting','updated':None,'quotes':[],'accounts':{},'paper':None,'analysis':{},'options':{},'error':None}
+STATE={'source':'OFFLINE','status':'offline','updated':None,'quotes':[],'accounts':{},'paper':None,'analysis':{},'options':{},'error':None}
 LOCK=threading.Lock()
 def clean(v):
     if hasattr(v,'item'): v=v.item()
@@ -22,7 +25,7 @@ def publish(**data):
     with LOCK: STATE.update(data)
 def snapshot():
     with LOCK: s=dict(STATE)
-    if s['updated'] is None or time.time()-s['updated']>150: s['status']='stale' if s['updated'] else s['status']
+    if s['status']=='connected' and (s['updated'] is None or not 0<=time.time()-s['updated']<=90): s['status']='stale'
     return s
 LOCAL=Path.home()/'.autovest-v7'
 FIELDS=['code','update_time','last_price','volume','bid_price','ask_price','bid_vol','ask_vol',
@@ -43,7 +46,8 @@ def poll(q,t,envs):
     if extra:
         try: quotes+=rows(q.get_market_snapshot(extra),FIELDS)
         except Exception: pass
-    publish(status='connected',updated=time.time(),quotes=quotes,accounts={},error=None)
+    publish(source='MOOMOO_READ_ONLY',status='connected',updated=time.time(),quotes=quotes,accounts={},error=None)
+    if t is None: return
     try:
         accounts=balances(t,envs)
         publish(accounts=accounts)
@@ -61,15 +65,20 @@ def balances(t,envs):
         pos=rows(t.position_list_query(trd_env=env,acc_id=aid),['code','qty','currency','cost_price','nominal_price','market_val','pl_val','pl_ratio'])
         out[label]={'funds':funds,'positions':pos}
     return out
-def worker():
-    from moomoo import OpenQuoteContext,OpenSecTradeContext,TrdMarket,SecurityFirm,TrdEnv
+def worker(read_accounts=False):
+    from moomoo import OpenQuoteContext
+    if read_accounts:
+        from moomoo import OpenSecTradeContext,TrdMarket,SecurityFirm,TrdEnv
     while True:
         q=t=None
         try:
             q=OpenQuoteContext(host=HOST,port=11111)
-            t=OpenSecTradeContext(filter_trdmarket=TrdMarket.US,host=HOST,port=11111,security_firm=SecurityFirm.FUTUSG)
+            envs=[]
+            if read_accounts:
+                t=OpenSecTradeContext(filter_trdmarket=TrdMarket.US,host=HOST,port=11111,security_firm=SecurityFirm.FUTUSG)
+                envs=[('REAL',TrdEnv.REAL),('SIMULATE',TrdEnv.SIMULATE)]
             while True:
-                poll(q,t,[('REAL',TrdEnv.REAL),('SIMULATE',TrdEnv.SIMULATE)])
+                poll(q,t,envs)
                 time.sleep(INTERVAL)
         except Exception as exc:
             publish(status='disconnected',error=type(exc).__name__)
@@ -91,31 +100,71 @@ class Handler(BaseHTTPRequestHandler):
             body=json.dumps(snapshot(),allow_nan=False).encode(); mime='application/json'
         else: self.send_error(404); return
         self.send_response(200); self.send_header('Content-Type',mime); self.send_header('Cache-Control','no-store'); self.send_header('Referrer-Policy','no-referrer'); self.send_header('X-Content-Type-Options','nosniff'); self.send_header('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"); self.end_headers(); self.wfile.write(body)
+def supervisor_step(path,started):
+    errors=[]
+    try: config=read_local('committee.json')
+    except (OSError,ValueError,TypeError):
+        config={}; errors.append('COMMITTEE_CONFIG_INVALID')
+    try: specs=read_local('contracts.json')
+    except (OSError,ValueError,TypeError):
+        specs={}; errors.append('CONTRACT_CONFIG_INVALID')
+    config.pop('synthetic_demo',None)
+    if errors:
+        config['local_paper_auto']=False
+    out=runtime.run_tick(path,snapshot(),specs,config)
+    state=out['paper']
+    out['advisory']=model_router.view(LOCAL/'advisory.sqlite',out['office']['latest'],ledger=path)
+    analysis=dict(provider='LOCAL RULES / NO CLOUD',eligible=state.get('eligible',[]),
+                  utc=datetime.now(timezone.utc).isoformat(),cloud_calls=0,
+                  risk='HALT' if state['halt'] else ('BLOCK' if not state.get('eligible') or state.get('missing') else 'REVIEW'),
+                  options='Manual contract verification required',news='Offline',financials='Offline')
+    out['scheduler']['startup_audit_verified']=started['verified']
+    out['scheduler']['config_errors']=errors
+    publish(**out,analysis=analysis)
+
 def paper_worker():
+    path=LOCAL/'paper.sqlite'
+    checked=None
+    delay=5
     while True:
         try:
-            snap=snapshot()
-            try: meeting=read_local('meeting.json')
-            except Exception: meeting={}
-            result=paper.run(LOCAL/'paper.sqlite',snap,read_local('contracts.json'),meeting)
-            from reports import report
-            analysis=dict(provider='LOCAL PAPER / NO CLOUD',eligible=result['eligible'],
-                          utc=datetime.now(timezone.utc).isoformat(),cloud_calls=0,
-                          risk='HALT' if result['halt'] else ('BLOCK' if result['missing'] or not result['eligible'] else 'REVIEW'),
-                          options='Manual contract verification required',news='Offline',financials='Offline')
-            publish(paper=result,analysis=analysis,report=report(result,time.time()))
-        except Exception:
-            publish(paper={'error':'Ledger unavailable; simulation stopped'})
+            if checked is None:
+                checked=runtime.startup(path,'LOCAL_PAPER')
+            supervisor_step(path,checked)
+            delay=5
+            time.sleep(15)
+        except runtime.AuditError:
+            publish(paper={'error':'Audit integrity failed; simulation halted'},
+                    scheduler={'status':'AUDIT_HALT','mode':'LOCAL_PAPER','retry':False})
             return
-        time.sleep(60)
+        except Exception as exc:
+            logged=runtime.record_fault(path,type(exc).__name__)
+            publish(paper={'error':'Simulation paused; recovering'},
+                    scheduler={'status':'RECOVERING','mode':'LOCAL_PAPER',
+                               'error_class':type(exc).__name__,'fault_logged':logged,'retry_seconds':delay})
+            time.sleep(delay)
+            delay=min(delay*2,60)
+
 def main():
-    if version('moomoo-api')!='10.13.7308': raise RuntimeError('SDK version must be 10.13.7308')
+    parser=argparse.ArgumentParser(description='AUTOVEST V7.4 paper-only local service')
+    parser.add_argument('--connect-opend',action='store_true',help='Explicitly connect to local OpenD, read-only quotes')
+    parser.add_argument('--read-accounts',action='store_true',help='Optional local read-only account display; requires --connect-opend')
+    parser.add_argument('--no-browser',action='store_true')
+    args=parser.parse_args()
+    if args.read_accounts and not args.connect_opend:
+        parser.error('--read-accounts requires --connect-opend')
+    if args.connect_opend and version('moomoo-api')!='10.13.7308':
+        raise RuntimeError('SDK version must be 10.13.7308')
     LOCAL.mkdir(mode=0o700,exist_ok=True)
     server=ThreadingHTTPServer((HOST,PORT),Handler)
-    threading.Thread(target=worker,daemon=True).start()
+    if args.connect_opend:
+        publish(status='connecting',source='MOOMOO_READ_ONLY')
+        threading.Thread(target=worker,args=(args.read_accounts,),daemon=True).start()
     threading.Thread(target=paper_worker,daemon=True).start()
-    print('AUTOVEST V7 local only; Ctrl+C to stop')
-    webbrowser.open(f'http://{HOST}:{PORT}/{TOKEN}')
+    print('AUTOVEST V7.4 paper only; Ctrl+C to stop',flush=True)
+    print(f'http://{HOST}:{PORT}/{TOKEN}',flush=True)
+    if not args.no_browser:
+        webbrowser.open(f'http://{HOST}:{PORT}/{TOKEN}')
     try: server.serve_forever()
     except KeyboardInterrupt: pass
     finally: server.server_close()
