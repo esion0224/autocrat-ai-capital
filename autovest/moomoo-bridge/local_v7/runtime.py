@@ -15,6 +15,7 @@ from pathlib import Path
 import paper
 import committee
 import workforce
+import approvals
 
 GENESIS='0'*64
 MODES={'LOCAL_PAPER','SYNTHETIC_DEMO'}
@@ -50,6 +51,7 @@ def schema(db):
         minute INTEGER NOT NULL, error_class TEXT NOT NULL, first_utc TEXT NOT NULL,
         last_utc TEXT NOT NULL, attempts INTEGER NOT NULL, PRIMARY KEY(minute,error_class))''')
     workforce.schema(db)
+    approvals.schema(db)
 
 def get_meta(db,key):
     row=db.execute('SELECT value FROM runtime_meta WHERE key=?',(key,)).fetchone()
@@ -122,8 +124,9 @@ def verify(db):
         raise AuditError('Cycle journal mismatch')
     try:
         workforce.verify(db)
+        approvals.verify(db)
     except (ValueError,KeyError,TypeError,sqlite3.Error) as exc:
-        raise AuditError('Office workflow integrity failure') from exc
+        raise AuditError('Office/approval workflow integrity failure') from exc
     return {'entries':count,'head':prev,'verified':True}
 
 def check_state(db,state):
@@ -164,6 +167,7 @@ def safe_inputs(snap,contracts,config,mode,now):
     if not isinstance(cfg.get('evidence',{}),dict):
         cfg['evidence']={}
         cfg['local_paper_auto']=False
+        cfg['chairman_review_only']=False
     else:
         cfg['evidence']={k:v for k,v in cfg.get('evidence',{}).items() if isinstance(k,str) and isinstance(v,dict)}
     if mode=='LOCAL_PAPER':
@@ -206,6 +210,7 @@ def safe_inputs(snap,contracts,config,mode,now):
         # Applies to both entry and exit; cannot invent fills outside a verified session.
         market={'status':'blocked','updated':None,'quotes':[]}
         cfg['local_paper_auto']=False
+        cfg['chairman_review_only']=False
     return market,specs,cfg,reason
 
 def report_from_db(db,state,now):
@@ -237,7 +242,8 @@ def result(db,state,now,status,extra=None):
                 valuation_as_of=utc(state['last_cycle']) if state.get('last_cycle') is not None else None)
     if extra:
         health.update(extra)
-    return {'paper':state,'scheduler':health,'report':report_from_db(db,state,now),'office':workforce.summary(db)}
+    return {'paper':state,'scheduler':health,'report':report_from_db(db,state,now),'office':workforce.summary(db),
+            'approvals':approvals.projection(db,now,get_meta(db,'chairman_review_only')=='1')}
 
 def run_tick(path,snap,contracts,config,*,mode='LOCAL_PAPER',now=None,fault_hook=None):
     """One atomic timestamp slot, deterministic idempotency across restarts.
@@ -269,7 +275,17 @@ def run_tick(path,snap,contracts,config,*,mode='LOCAL_PAPER',now=None,fault_hook
             previous_slot=last_slot if last_slot is not None else (int(last_cycle//60) if last_cycle is not None else slot-1)
             missed=max(0,slot-previous_slot-1)
             market,specs,cfg,gate=safe_inputs(snap,contracts,config,mode,now)
-            meeting,audit=committee.review(state,market,specs,cfg,now)
+            review_only=isinstance(config,dict) and config.get('chairman_review_only') is True
+            put_meta(db,'chairman_review_only','1' if review_only else '0')
+            # Shadow review can evaluate candidate entries without granting engine authority.
+            review_cfg={**cfg,'local_paper_auto':True} if review_only and gate=='READY' and cfg.get('chairman_review_only') is True else cfg
+            meeting,audit=committee.review(state,market,specs,review_cfg,now)
+            if review_only:
+                if meeting and gate=='READY' and cfg.get('chairman_review_only') is True:
+                    approvals.record(db,slot,mode,state,market,specs,cfg,meeting,now,journal)
+                audit['chairman_review_only']=True
+                if audit.get('mode')=='PAPER_ONLY':audit['mode']='CHAIRMAN_REVIEW'
+                meeting=None  # No simulator entry from an approval draft, even after decision.
             audit['runtime_gate']=gate
             audit['session']=sessions.check(config if isinstance(config,dict) else {},now)
             state['committee']=audit
@@ -332,3 +348,36 @@ def record_fault(path,error_class,now=None):
         return True
     except sqlite3.Error:
         return False
+
+def approval_snapshot(path,now=None):
+    now=time.time() if now is None else now
+    if not Path(path).is_file():
+        return {'enabled':False,'drafts':[]}
+    with closing(open_readonly(path)) as db:
+        with db:
+            db.execute('BEGIN')
+            return approvals.projection(db,now,get_meta(db,'chairman_review_only')=='1')
+
+
+def decide_draft(path,ident,draft_digest,decision,snap,contracts,config,*,mode='LOCAL_PAPER',now=None):
+    if mode not in MODES:raise ValueError('Invalid runtime mode')
+    now=time.time() if now is None else now
+    if type(now) not in (int,float) or not math.isfinite(now) or now<=0:
+        raise approvals.ApprovalError('INVALID_CLOCK')
+    if not Path(path).is_file():raise approvals.ApprovalError('DRAFT_NOT_FOUND')
+    with closing(connect(path)) as db:
+        with db:
+            db.execute('BEGIN IMMEDIATE')
+            if get_meta(db,'mode')!=mode:raise approvals.ApprovalError('MODE_MISMATCH')
+            if get_meta(db,'chairman_review_only')!='1':raise approvals.ApprovalError('REVIEW_MODE_DISABLED')
+            if decision=='APPROVE' and isinstance(snap,dict):
+                health=snap.get('service_health') or {}
+                if (snap.get('scheduler') or {}).get('status') in ('AUDIT_HALT','RECOVERING','CLOCK_ROLLBACK') or (health.get('paper') or {}).get('state') in ('STALLED','AUDIT_HALT'):
+                    raise approvals.ApprovalError('ENGINE_UNAVAILABLE')
+            verify(db)
+            state=current_state(db)
+            market,specs,cfg,gate=safe_inputs(snap,contracts,config,mode,now)
+            # Rejection remains possible with an unavailable feed; approval must be fresh.
+            if isinstance(config,dict) and config.get('chairman_review_only') is True:
+                cfg['chairman_review_only']=True
+            return approvals.decide(db,ident,draft_digest,decision,mode,state,market,specs,cfg,gate,now,journal)

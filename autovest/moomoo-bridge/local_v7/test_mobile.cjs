@@ -86,3 +86,15 @@ assert.equal(read('operationsProjection(null).metrics.checked'),0);
 assert.equal(read('operationsProjection(null).rows.filter(r=>r.activity==="OFFLINE").length'),14);
 nodes.back.onclick();
 console.log('PASS: 5 groups / all 14 local roles, persisted review votes, live advisory updates, audit failure and unavailable state');
+// Public review preview is isolated and does not expose approval actions.
+nodes.enter.onclick();
+const approval=find(nodes.main,n=>n.className==='approval-center')[0];
+assert(approval);
+assert.equal(read('last.approvals.drafts.length'),1);
+assert.equal(read('last.approvals.policy'),'DECISION_RECORD_ONLY_NO_EXECUTION');
+assert.equal(find(approval,n=>n.className==='approval-card').length,1);
+assert.equal(find(approval,n=>n.className==='approve-decision'||n.className==='reject-decision').length,0);
+assert.equal(read('typeof submitChairmanDecision'),'undefined');
+assert(find(approval,n=>n.textContent.includes('preview cannot submit a decision')).length);
+nodes.back.onclick();
+console.log('PASS: isolated historical synthetic approval draft, no external or local decision action in preview');

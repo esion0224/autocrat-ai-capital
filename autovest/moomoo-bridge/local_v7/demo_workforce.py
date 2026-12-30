@@ -24,6 +24,12 @@ def build(output=None):
             'accounts':{},'analysis':{'provider':'SYNTHETIC DEMO / NO MODEL','cloud_calls':0,'risk':'DEMO'},
             'advisory':{'status':'NOT_RUN','notes':[],'reserved_today':0}}
         state['scheduler']['startup_audit_verified']=True
+        review_cfg={**config(T),'chairman_review_only':True,'local_paper_auto':False}
+        review=runtime.run_tick(Path(tmp)/'approval_demo.sqlite',dict(snap(T,b=None),synthetic_demo=True),
+                               spec,review_cfg,mode='SYNTHETIC_DEMO',now=T)
+        assert not review['paper']['positions']
+        state['approvals']=review['approvals']
+
         data=json.dumps(state,ensure_ascii=False,allow_nan=False).replace('<','\\u003c')
         html=Path(__file__).with_name('dashboard_v7.html').read_text(encoding='utf-8')
         html=html.replace('<p id="status"></p>','<p style="color:#ffd98c;border:1px solid #967c46;padding:10px;border-radius:8px">SYNTHETIC DEMO / 合成演示 · 非真实行情，未连接AI模型</p><p id="status"></p>')

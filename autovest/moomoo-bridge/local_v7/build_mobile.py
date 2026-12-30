@@ -95,6 +95,9 @@ function closeInteractive(){
  document.getElementById('mode').textContent=tr('手机预览 · 合成演示','Mobile preview · Synthetic demo');
 }
 launch.disabled=false;launch.onclick=openInteractive;back.onclick=closeInteractive;
+if(typeof location!=='undefined'&&location.hash==='#approval-center'){
+ openInteractive();document.getElementById('approval-center')?.scrollIntoView?.({block:'start'});
+}
 document.getElementById('lang').onclick=()=>{
  zh=!zh; document.documentElement.lang=zh?'zh':'en';
  document.getElementById('lang').textContent=zh?'English':'中文';

@@ -1,4 +1,6 @@
 import paper
+import approvals
+import sqlite3
 import runtime
 import model_router
 import os
@@ -130,6 +132,10 @@ def dashboard_snapshot():
         state['advisory']={'status':'ADVISORY_UNAVAILABLE','notes':[],'reserved_today':0}
     elif meeting:
         state['advisory']=model_router.view(LOCAL/'advisory.sqlite',meeting,ledger=LOCAL/'paper.sqlite')
+    try:
+        state['approvals']=runtime.approval_snapshot(LOCAL/'paper.sqlite')
+    except (OSError,sqlite3.Error,ValueError,KeyError):
+        state['approvals']={'enabled':False,'drafts':[],'error':'APPROVAL_UNAVAILABLE'}
     return state
 
 class Handler(BaseHTTPRequestHandler):
@@ -143,6 +149,46 @@ class Handler(BaseHTTPRequestHandler):
             body=json.dumps(dashboard_snapshot(),allow_nan=False).encode(); mime='application/json'
         else: self.send_error(404); return
         self.send_response(200); self.send_header('Content-Type',mime); self.send_header('Cache-Control','no-store'); self.send_header('Referrer-Policy','no-referrer'); self.send_header('X-Content-Type-Options','nosniff'); self.send_header('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"); self.end_headers(); self.wfile.write(body)
+    def send_json(self,status,data):
+        body=json.dumps(data,allow_nan=False).encode('utf-8')
+        self.send_response(status)
+        self.send_header('Content-Type','application/json; charset=utf-8')
+        self.send_header('Cache-Control','no-store')
+        self.send_header('X-Content-Type-Options','nosniff')
+        self.send_header('Referrer-Policy','no-referrer')
+        self.end_headers()
+        self.wfile.write(body)
+    def do_POST(self):
+        if (self.headers.get('Host')!=f'{HOST}:{PORT}' or
+                self.headers.get('Origin')!=f'http://{HOST}:{PORT}' or
+                self.headers.get('Sec-Fetch-Site') not in (None,'same-origin')):
+            self.send_json(403,{'error':'LOCAL_ORIGIN_REQUIRED'});return
+        if self.path!=f'/{TOKEN}/decision':
+            self.send_json(404,{'error':'NOT_FOUND'});return
+        try:
+            n=int(self.headers.get('Content-Length','0'))
+            if not 0<n<=2048 or self.headers.get('Content-Type','').split(';')[0]!='application/json':
+                raise ValueError()
+            self.connection.settimeout(5)
+            data=json.loads(self.rfile.read(n))
+            if not isinstance(data,dict) or set(data)!= {'id','digest','decision'}:
+                raise ValueError()
+            if (not isinstance(data['id'],str) or len(data['id'])!=46 or not data['id'].startswith('draft_')
+                or not isinstance(data['digest'],str) or len(data['digest'])!=64 or
+                data['decision'] not in ('APPROVE','REJECT')):
+                raise ValueError()
+        except (ValueError,TypeError,UnicodeError,TimeoutError):
+            self.send_json(400,{'error':'INVALID_DECISION'});return
+        try:
+            config=read_local('committee.json')
+            specs=read_local('contracts.json')
+            out=runtime.decide_draft(LOCAL/'paper.sqlite',data['id'],data['digest'],data['decision'],
+                                     snapshot(),specs,config)
+        except approvals.ApprovalError as exc:
+            self.send_json(409,{'error':str(exc)});return
+        except (runtime.AuditError,sqlite3.Error,OSError,ValueError,KeyError,TypeError):
+            self.send_json(503,{'error':'APPROVAL_UNAVAILABLE'});return
+        self.send_json(200,out)
 def supervisor_step(path,started):
     errors=[]
     try: config=read_local('committee.json')
@@ -212,7 +258,7 @@ def watchdog_loop():
         time.sleep(5)
 
 def main():
-    parser=argparse.ArgumentParser(description='AUTOVEST V7.11 paper-only local service')
+    parser=argparse.ArgumentParser(description='AUTOVEST V7.12 paper-only local service')
     parser.add_argument('--connect-opend',action='store_true',help='Explicitly connect to local OpenD, read-only quotes')
     parser.add_argument('--read-accounts',action='store_true',help='Optional local read-only account display; requires --connect-opend')
     parser.add_argument('--no-browser',action='store_true')
@@ -230,7 +276,7 @@ def main():
     HEALTH.enable('paper',300)
     threading.Thread(target=paper_worker,daemon=True).start()
     threading.Thread(target=watchdog_loop,daemon=True).start()
-    print('AUTOVEST V7.11 paper only; Ctrl+C to stop',flush=True)
+    print('AUTOVEST V7.12 paper only; Ctrl+C to stop',flush=True)
     print(f'http://{HOST}:{PORT}/{TOKEN}',flush=True)
     if not args.no_browser:
         webbrowser.open(f'http://{HOST}:{PORT}/{TOKEN}')
