@@ -1,5 +1,5 @@
-<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AUTOVEST V7.6 Local</title><style>body{background:#081429;color:#eee;font:16px system-ui;margin:24px}h1,h2{color:#d4af37}section{background:#11244a;padding:18px;margin:16px 0;border-radius:12px;overflow:auto}table{border-collapse:collapse;width:100%}td,th{padding:8px;text-align:left;border-bottom:1px solid #526078}button{padding:8px}pre{white-space:pre-wrap}.office{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.desk{border:1px solid #405677;border-radius:10px;padding:14px;background:#0c1930;box-shadow:0 5px 0 #050d1b}.desk strong{display:block;color:#e7c477;margin-bottom:6px}.desk p{font-size:13px;margin:6px 0;color:#abbdd7}.approve{color:#5de3a4}.hold{color:#e9be74}.office-view{background:#0a1427;border:1px solid #3d567b;border-radius:14px;overflow:hidden}.office-canvas{display:block;width:100%;height:auto;cursor:pointer}.office-controls{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;gap:12px;flex-wrap:wrap}.office-controls button,.desk{cursor:pointer;color:#edf2f9}.office-controls button{background:#1b304d;border:1px solid #7e98b5;border-radius:7px}.office-legend{font-size:12px;color:#b8c7da}.office-detail{margin:12px 0;padding:12px 16px;border:1px solid #405677;border-radius:9px;background:#0c1930}.office-detail h3{color:#e6c481;margin:0 0 8px}.office-detail p{overflow-wrap:anywhere;font-size:13px}.desk{text-align:left;font:inherit;min-width:0}.desk:focus-visible,.office-controls button:focus-visible{outline:2px solid #e6c481}.metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.metric{background:#0c1930;border:1px solid #405677;border-radius:8px;padding:12px;overflow-wrap:anywhere}.metric strong{display:block;color:#e7c477;margin-top:8px}td{overflow-wrap:anywhere}@media(max-width:550px){body{margin:12px}section{padding:12px}}.office-view{overflow:auto}.office-controls{position:sticky;left:0}.office-canvas{max-width:none}@media(max-width:700px){body{margin:6px}section{padding:8px}.office-controls{padding:6px;gap:5px}.office-controls button{min-height:40px}}</style><h1>AUTOVEST AI CAPITAL · V7.6 Local</h1><button id="lang">English</button><p id="status"></p><main id="main"></main><script>
-let officeAngle=0,officeSelection='ceo';
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AUTOVEST V7.7 Local</title><style>body{background:#081429;color:#eee;font:16px system-ui;margin:24px}h1,h2{color:#d4af37}section{background:#11244a;padding:18px;margin:16px 0;border-radius:12px;overflow:auto}table{border-collapse:collapse;width:100%}td,th{padding:8px;text-align:left;border-bottom:1px solid #526078}button{padding:8px}pre{white-space:pre-wrap}.office{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.desk{border:1px solid #405677;border-radius:10px;padding:14px;background:#0c1930;box-shadow:0 5px 0 #050d1b}.desk strong{display:block;color:#e7c477;margin-bottom:6px}.desk p{font-size:13px;margin:6px 0;color:#abbdd7}.approve{color:#5de3a4}.hold{color:#e9be74}.office-view{background:#0a1427;border:1px solid #3d567b;border-radius:14px;overflow:hidden}.office-canvas{display:block;width:100%;height:auto;cursor:pointer}.office-controls{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;gap:12px;flex-wrap:wrap}.office-controls button,.desk{cursor:pointer;color:#edf2f9}.office-controls button{background:#1b304d;border:1px solid #7e98b5;border-radius:7px}.office-legend{font-size:12px;color:#b8c7da}.office-detail{margin:12px 0;padding:12px 16px;border:1px solid #405677;border-radius:9px;background:#0c1930}.office-detail h3{color:#e6c481;margin:0 0 8px}.office-detail p{overflow-wrap:anywhere;font-size:13px}.desk{text-align:left;font:inherit;min-width:0}.desk:focus-visible,.office-controls button:focus-visible{outline:2px solid #e6c481}.metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.metric{background:#0c1930;border:1px solid #405677;border-radius:8px;padding:12px;overflow-wrap:anywhere}.metric strong{display:block;color:#e7c477;margin-top:8px}td{overflow-wrap:anywhere}@media(max-width:550px){body{margin:12px}section{padding:12px}}.office-view{overflow:auto}.office-controls{position:sticky;left:0}.office-canvas{max-width:none}@media(max-width:700px){body{margin:6px}section{padding:8px}.office-controls{padding:6px;gap:5px}.office-controls button{min-height:40px}}.office-canvas{touch-action:none;cursor:grab}.office-canvas:active{cursor:grabbing}h1{font-size:clamp(18px,4vw,29px)}.office-controls button{min-height:42px}#poster img{width:100%;border-radius:15px}#poster{max-width:1250px;margin:10px auto}</style><h1>AUTOVEST AI CAPITAL · V7.7 Local</h1><button id="lang">English</button><p id="status"></p><main id="main"></main><script>
+let officeSelection='ceo';
 const employeeNames={news:'新闻',earnings:'财报',technical:'技术',options:'期权',macro:'宏观',intelligence:'情报',quant:'量化',cio:'投资官',cro:'风控官',cfo:'财务官',cto:'技术官',compliance:'合规官',ceo:'执行官',trader:'模拟交易员'};
 const seats=[
  ['ceo',285,178],['cio',94,411],['news',211,411],['macro',328,411],
@@ -12,7 +12,7 @@ const reserved=[
  ['T1',328,766],['T2',445,766],['D1',986,766],['D2',1103,766]
 ];
 const boardSeats=Array.from({length:22},(_,i)=>[714+(i%11)*40,i<11?126:236]);
-let enlarged=false,replayAt=-1,animation=0,seenMeeting='',pausedAt=null;
+let replayAt=-1,animation=0,seenMeeting='',pausedAt=null;
 function journey(i){
  const [role,x,y]=seats[i],gx=i===0?546:x<600?556:644;
  const [tx,ty]=boardSeats[(i<7?2:13)+i%7];
@@ -28,116 +28,220 @@ function travel(path,t){
  }
  return path[path.length-1]
 }
+const cream='fff0d8',gold='d6a35a',oak='bf8556',navy='19334c',ink='102137',green='53cfac';
+function buildFloor(){
+ const items=[];
+ let group='Foundation';
+ const b=(x,y,z,w,d,h,color,r=1)=>items.push([group,x,y,z,w,d,h,color,r]);
+ const ball=(x,y,z,w,d,h,color)=>b(x,y,z,w,d,h,color,-1);
+ b(600,430,-27,1230,885,47,navy,17);b(600,430,-12,1228,884,5,gold,2);
+ b(600,430,-4,1224,880,9,cream,4);
+ for(let i=0;i<12;i++)b(600,37+i*72,1,176,70,2,i%2?'e4d2b8':'e9d9c3');
+ function room(name,x,y,w,d){
+  group=name;
+  for(let j=0;j<12;j++)b(x+w/2,y+(j+.5)*d/12,1,w-2,d/12-.7,3,['d6ab80','dbb28b','e2bb93'][j%3],.2);
+  const high=y<40?109:54;
+  b(x+w/2,y,high/2,w,10,high,cream);
+  b(x+w/2,y+6,high/2,w-6,3,high-9,'ad7550');
+  for(let i=9;i<w;i+=14)b(x+i,y+8,high/2,5,3,high-10,'cb9362');
+  b(x+w/2,y+10,high-9,w,3,3,'ffe3a1');
+  b(x+w/2,y,high,w+3,13,3,gold);
+  let left=x<500,outer=left?x:x+w,inner=left?x+w:x;
+  b(outer,y+d/2,25,10,d,50,cream);
+  b(outer,y+d/2,51,11,d,3,gold);
+  const ends=y<40?[[0,d-62]]:d>250?[[0,100],[158,246]]:[[0,146]];
+  for(let [start,end] of ends){
+   b(inner,y+(start+end)/2,16,8,end-start,32,'b3caca');
+   b(inner,y+(start+end)/2,33,9,end-start,3,gold);
+   for(let k of [start,end])b(inner,y+k,21,8,8,42,navy);
+  }
+  let gap=y<40?65:0;
+  b(x+w/2+(left?-1:1)*gap/2,y+d,9,w-gap,9,18,cream);
+  b(x+w/2+(left?-1:1)*gap/2,y+d,19,w-gap,10,2,gold)
+ }
+ room('CEO',20,15,549,260);room('Board',631,15,549,260);
+ room('Research',20,295,493,300);room('Risk',687,295,493,300);
+ room('Trade',20,609,493,222);room('Data',687,609,493,222);
+ group='Lounge';
+ b(286,160,4,305,176,3,'506272');b(286,160,6,295,166,2,'677884');
+ b(286,26,62,185,8,85,navy);b(286,31,60,164,3,2,gold);
+ for(let i=0;i<3;i++){b(82,123+i*42,17,60,41,27,'eed6b8',7);b(58,123+i*42,36,16,42,39,cream,6)}
+ for(let y of [99,230])b(80,y,23,65,12,39,cream,4);
+ b(469,50,29,120,48,56,oak,4);
+ for(let i=0;i<8;i++)b(423+i*7,50,68,6,21,21+i%3*4,[navy,cream,gold][i%3]);
+ function plant(x,y){
+  b(x,y,18,28,28,31,cream,6);b(x,y,33,26,26,4,gold);
+  for(let i=0;i<7;i++)ball(x+Math.sin(i*4)*11,y+Math.cos(i*4)*11,47+i*3,16,16,27,['39775f','619968','86b074'][i%3])
+ }
+ for(let [x,y] of [[52,59],[542,49],[657,55],[1152,52],[550,318],[650,318],[546,620],[654,620],[724,547],[1149,546],[546,809],[654,809]])plant(x,y);
+ function chair(x,y,f,col){
+  b(x,y,7,26,24,4,ink);b(x,y,17,5,5,21,gold);
+  b(x,y,26,31,30,7,col,3);b(x,y+f*14,40,32,6,28,col,3)
+ }
+ group='Conference';
+ b(911,28,63,245,7,78,ink);b(911,32,64,232,3,67,navy);
+ for(let i=0;i<23;i++)b(804+i*9.6,35,49+i*.85+Math.sin(i*.72)*10,8,3,3,gold);
+ b(914,181,24,358,48,43,'774930',5);b(914,181,46,450,76,8,'995432',4);b(914,181,51,399,17,2,navy);
+ for(const [x,y] of boardSeats){chair(x,y,y<180?-1:1,'f0d5ad');b(x,y<180?154:207,51,18,12,1,cream)}
+ for(const [id,x,y] of [...seats,...reserved]){
+  group='Desk_'+id;
+  const vacant=id.length===2,wide=id==='ceo'?158:98;
+  chair(x,y,1,vacant?'719e94':navy);
+  for(let dir of [-1,1])b(x+dir*(wide/2-7),y-38,21,9,38,39,cream);
+  b(x,y-38,42,wide,43,6,oak,2);b(x,y-17,41,wide,2,2,gold);
+  b(x,y-47,53,6,6,19,ink);b(x,y-47,70,61,5,35,ink,2);
+  b(x,y-44,70,56,1.5,30,navy);b(x,y-26,46,33,11,2,'f6eee1');
+  if(vacant){b(x,y-42,70,16,2,3,green);b(x,y-42,70,3,2,16,green)}
+  else for(let j=0;j<10;j++)b(x-22+j*5,y-42,66+Math.sin(j*.8+x)*5+j,3,2,5+j%4,j%4?green:'e59876');
+  b(x+34,y-32,51,8,8,12,cream,2)
+ }
+ group='Entrance';b(600,759,3,139,66,3,navy);
+ for(let i=0;i<3;i++)b(600,743+i*13,5,54-i*11,3,2,gold);
+ return items
+}
+function figure(i){
+ const shapes=[],push=(x,y,z,w,d,h,col,r=-1)=>shapes.push(['Role_'+seats[i][0],x,y,z,w,d,h,col,r]);
+ const hair=['51413c','302629','673922','a16439','252939'][i%5],skin=['ffc49a','e9a577','ffdab5'][i%3];
+ const suit=[navy,'305e65','91614c','685776','4f6480'][i%5];
+ for(let k of [-1,1]){
+  push(7*k,-7,20,10,13,22,ink,3);push(7*k,-11,10,11,16,8,'342b27',3);
+  push(15*k,-5,46,11,13,24,suit);push(15*k,-12,43,10,11,11,skin)
+ }
+ push(0,0,44,30,23,36,suit,7);push(0,-12,52,9,2,16,cream,1);
+ push(0,0,74,38,36,38,skin);push(0,4,81,41,36,32,hair);
+ push(-6,-8,88,32,22,15,hair);
+ for(let k of [-1,1])push(7*k,-16.5,74,4,4,5,ink);
+ if(i%3===1)push(0,16,82,21,21,19,hair);
+ return shapes
+}
+let yaw=-.245,pitch=.82,mag=1,panX=0,panY=0,dragging=false,showTags=true;
+const architecture=buildFloor(),staffMeshes=seats.map((_,i)=>figure(i));
+function software3D(ctx,w,h){
+ const rgba=ctx.createImageData(w,h),pix=new Uint32Array(rgba.data.buffer);
+ const depth=new Float32Array(w*h),floorPix=new Uint32Array(w*h),floorDepth=new Float32Array(w*h);
+ let basis='',ca,sa,cp,sp,k;
+ function project(x,y,z){
+  const a=(x-600)*ca+(y-430)*sa,b=(y-430)*ca-(x-600)*sa;
+  return [w*(.5+panX)+k*a,h*(.5+panY)+k*(b*sp-(z-20)*cp),b*cp+z*sp]
+ }
+ function tri(a,b,c,col){
+  const dx=b[0]-a[0],dy=b[1]-a[1],ex=c[0]-a[0],ey=c[1]-a[1],det=dx*ey-dy*ex;
+  if(Math.abs(det)<.001)return;
+  const l=Math.max(0,Math.ceil(Math.min(a[0],b[0],c[0]))),r=Math.min(w-1,Math.max(a[0],b[0],c[0]));
+  const top=Math.max(0,Math.ceil(Math.min(a[1],b[1],c[1]))),bot=Math.min(h-1,Math.max(a[1],b[1],c[1]));
+  const du=ey/det,dv=-dy/det,dz=b[2]-a[2],ez=c[2]-a[2];
+  for(let y=top;y<=bot;y++){
+   let u=(l-a[0])*du-(y-a[1])*ex/det,v=(l-a[0])*dv+(y-a[1])*dx/det,j=y*w+l;
+   for(let x=l;x<=r;x++,u+=du,v+=dv,j++){
+    if(u<-.0001||v<-.0001||u+v>1.0001)continue;
+    const z=a[2]+u*dz+v*ez;
+    if(z>depth[j]){depth[j]=z;pix[j]=col}
+   }
+  }
+ }
+ const faces=[[0,1,3,2,1.09],[4,5,7,6,1.09],[0,1,5,4,.74],[2,3,7,6,.94],[0,2,6,4,1],[1,3,7,5,.8]];
+ function draw(mesh,x0=0,y0=0,dir=1,step=0){
+  for(const [name,xx,yy,z,W,D,H,hex,r] of mesh){
+   const x=x0+dir*xx,y=y0+dir*yy+(z<25?Math.sign(xx)*step:0),n=parseInt(hex,16);
+   const rgb=f=>0xff000000|Math.min(255,(n>>16)*f)|Math.min(255,(n>>8&255)*f)<<8|Math.min(255,(n&255)*f)<<16;
+   if(r<0){
+    const center=project(x,y,z),radius=Math.max(W,D,H)*k/2;
+    const R=radius*radius;
+    for(let j=Math.max(0,Math.ceil(center[1]-radius));j<=Math.min(h-1,center[1]+radius);j++)
+     for(let i=Math.max(0,Math.ceil(center[0]-radius));i<=Math.min(w-1,center[0]+radius);i++){
+      const u=i-center[0],v=j-center[1],d=R-u*u-v*v;if(d<0)continue;
+      const b=Math.sqrt(d),f=center[2]+b/k,idx=j*w+i;
+      if(f>depth[idx]){depth[idx]=f;pix[idx]=rgb(.79+(.28*b-.21*u-.23*v)/radius)}
+     }
+   }else{
+    const p=[];
+    for(let i=0;i<8;i++)p.push(project(x+(i&1?W:-W)/2,y+(i&2?D:-D)/2,z+(i&4?H:-H)/2));
+    for(let j of [1,ca>0?3:2,sa>0?4:5]){
+     const [a,b,c,d,f]=faces[j],col=rgb(f);
+     tri(p[a],p[b],p[c],col);tri(p[a],p[c],p[d],col)
+    }
+   }
+  }
+ }
+ function start(){
+  const key=[yaw,pitch,mag,panX,panY].join();
+  if(key!==basis){
+   basis=key;ca=Math.cos(yaw);sa=Math.sin(yaw);cp=Math.cos(pitch);sp=Math.sin(pitch);
+   k=mag*Math.min(w/(Math.abs(ca)*1230+Math.abs(sa)*885+100),h/((Math.abs(ca)*885+Math.abs(sa)*1230)*sp+190*cp+65));
+   pix.fill(0xffe8eff5);depth.fill(-1e6);draw(architecture);
+   floorPix.set(pix);floorDepth.set(depth)
+  }else{pix.set(floorPix);depth.set(floorDepth)}
+ }
+ return {project,start,draw,finish:()=>ctx.putImageData(rgba,0,0)}
+}
 function officeScene(canvas,tasks,selectRole){
  if(typeof cancelAnimationFrame==='function')cancelAnimationFrame(animation);
- const c=canvas.getContext('2d'),w=1200,h=870;
- const byRole=new Map(tasks.map(t=>[t.role,t]));
- const hits=[];
- function box(x,y,a,b,r,col){
-  c.fillStyle=col;c.beginPath();c.roundRect(x,y,a,b,r);c.fill()
+ const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
+ const gpu=canvas.engine||(canvas.engine=software3D(ctx,w,h)),hits=[];
+ const roles=new Map(tasks.map(t=>[t.role,t]));
+ function tag(msg,x,y,bg,size,fg='#fff'){
+  ctx.font='bold '+size+'px "Noto Sans CJK SC",sans-serif';ctx.textAlign='center';
+  const width=ctx.measureText(msg).width+size;
+  ctx.fillStyle=bg;ctx.beginPath();ctx.roundRect(x-width/2,y-size,width,size*1.5,size*.42);ctx.fill();
+  ctx.fillStyle=fg;ctx.fillText(msg,x,y+size*.1)
  }
- function dot(x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}
- function text(s,x,y,size,color='#fff'){
-  c.font='bold '+size+'px "Noto Sans CJK SC", sans-serif';c.textAlign='center';c.fillStyle=color;c.fillText(s,x,y)
- }
- function plaque(s,x,y,width){
-  box(x-width/2-1,y-1,width+2,36,11,'#ecc687');box(x-width/2,y,width,34,10,'#152940');text(s,x,y+24,19,'#fff3db')
- }
- function room(x,y,a,b,title){
-  box(x,y+9,a,b,12,'#977858');box(x,y,a,b,12,'#fff3d9');
-  box(x+7,y+7,a-14,b-14,8,'#dbb790');
-  for(let j=14;j<b-20;j+=16)box(x+9,y+j,a-18,15,1,j%32===14?'#e8c9a5':'#efcfaa');
-  box(x+8,y+7,a-16,29,4,'#a67851');box(x+8,y+30,a-16,4,2,'#ffe8a6');
-  for(let j=12;j<a-10;j+=15)box(x+j,y+7,2,23,1,'#cc9765');
-  plaque(title,x+a/2,y+4,228);
- }
- function plant(x,y){
-  dot(x+4,y+6,17,'#0002');dot(x,y,16,'#fff6df');dot(x,y,13,'#886144');
-  for(let k=0;k<7;k++)dot(x+Math.cos(k*4)*10,y+Math.sin(k*4)*10,8,['#396656','#548b69','#82ac70'][k%3])
- }
- function desk(x,y,a){
-  box(x-a/2+4,y+8,a,52,7,'#422c2533');box(x-a/2,y+5,a,50,6,'#875738');
-  box(x-a/2,y,a,48,6,'#b57e52');box(x-a/2,y,a,3,1,'#ffd79a');
-  box(x-36,y-17,72,39,4,'#172337');box(x-20,y+27,40,10,3,'#eadac1');
-  for(let j=0;j<10;j++)box(x-30+j*6,y-8+(j*7%13),4,7,1,j%3?'#62caae':'#f9c875');
-  dot(x+36,y+31,6,'#f6f2e7')
- }
+ let next=0;
  function paint(now){
-  const sec=replayAt<0?0:Math.max(0,((pausedAt??now)-replayAt)/1000);
-  const playing=replayAt>=0&&sec<19;
-  c.save();c.scale(canvas.width/w,canvas.height/h);
-  box(0,0,w,h,0,'#f2e6d6');box(10,9,1180,846,22,'#b49b80');box(10,4,1180,842,22,'#f9f0df');
-  const flip=officeAngle%2;
-  const px=x=>flip?w-x:x;
-  
-  function zone(x,y,a,b,t){room(flip?w-x-a:x,y,a,b,t)}
-  zone(24,18,548,261,tr('CEO 独立办公室','CEO OFFICE'));
-  zone(628,18,548,261,tr('会议室 · 22 席','BOARDROOM · 22'));
-  zone(24,296,495,296,tr('投资研究部 · 6 + 2 预留','RESEARCH · 6 + 2'));
-  zone(681,296,495,296,tr('风控合规部 · 3 + 2 预留','RISK & CONTROL · 3 + 2'));
-  zone(24,612,495,215,tr('交易部 · 2 + 2 预留','TRADING · 2 + 2'));
-  zone(681,612,495,215,tr('技术数据部 · 2 + 2 预留','TECH & DATA · 2 + 2'));
-  for(const [x,y] of [[570,246],[632,246],[516,418],[516,565],[683,418],[516,778],[683,778]])box(px(x)-8,y-7,16,43,1,'#f9f0df');
-  for(const [x,y] of [[66,88],[523,81],[1145,80],[719,531],[1140,531],[65,234]])plant(px(x),y);
-  box(px(109)-40,119,80,121,17,'#9f805f');for(let i=0;i<3;i++)box(px(109)-39,111+i*40,78,39,9,'#fff2da');
-  box(px(430)-48,114,96,63,6,'#162c42');text('A',px(430),160,36,'#e5bd74');
-  for(const [x,y] of boardSeats)box(px(x)-17,y-21,34,34,8,'#b39773');
-  box(px(914)-219,147,438,71,32,'#77472f');box(px(914)-219,141,438,69,32,'#ab7048');
-  box(px(914)-209,149,418,52,25,'#945d3b');text('AUTOVEST',px(914),182,19,'#ffdda5');
-  for(let j=0;j<11;j++)for(const y of [151,190])box(px(714+j*40)-10,y,20,10,2,'#fae4c3');
-  for(const [id,x,y] of seats){desk(px(x),y-55,id==='ceo'?179:103);box(px(x)-20,y-9,40,33,10,'#394454')}
-  for(const [code,xx,y] of reserved){
-   const x=px(xx);
-   box(x-51,y-50,103,50,6,'#a28a70');box(x-51,y-55,103,48,6,'#c9ab88');
-   box(x-34,y-70,68,36,5,'#435660');text('+',x,y-44,24,'#b3eee3');
-   box(x-18,y-28,36,9,3,'#f7e4cb');box(x-19,y-5,38,28,9,'#748a88');
-   box(x-39,y+16,78,23,6,'#22665e');text(tr('预留 ','Open ')+code,x,y+33,15);
-  }
-  box(528,766,144,55,8,'#182e44');text('AUTOVEST',600,801,19,'#efc882');
-  const stage=playing?(sec<3?tr('工位审核','Review'):sec<9?tr('前往会议室','To meeting'):sec<12?tr('汇报结果','Briefing'):tr('返回工位','Returning')):tr('固定工位','Desks');
-  box(525,373,150,88,12,'#162b40');text(playing?tr('任务回放','Replay'):tr('岗位分布','Layout'),600,405,19,'#edc782');text(stage,600,437,18);
-  hits.length=0;
-  seats.forEach(([role,hx,hy],i)=>{
-   const task=byRole.get(role),delay=((task?.sequence||i+1)-1)*.13;
+  if(canvas.isConnected===false)return;
+  if(now<next&&pausedAt===null){animation=requestAnimationFrame(paint);return}
+  next=now+42;
+  const sec=replayAt<0?0:((pausedAt??now)-replayAt)/1000,playing=replayAt>=0&&sec<19;
+  gpu.start();hits.length=0;
+  seats.forEach(([role],i)=>{
+   const task=roles.get(role),delay=((task?.sequence||i+1)-1)*.13;
    const t=playing&&task?Math.max(0,Math.min(1,(sec-3-delay)/4,(16+delay-sec)/4)):0;
-   const [xx,y]=travel(journey(i),t),x=px(xx),walk=t>0&&t<1;
-   const color=!task?'#81909f':task.vote==='APPROVE'?'#168674':'#bc751b';
-   hits.push([role,x,y]);if(t)hits.push([role,px(hx),hy]);
-   const focus=role===officeSelection;
-   if(focus)dot(x,y,25,'#f7cd66');
-   dot(x+3,y+8,19,'#49290833');
-   for(const d of [-1,1])dot(x+7*d,y+12+(walk?d*5*Math.sin(sec*15):0),5,'#14253a');
-   box(x-15,y-11,30,23,8,['#1e405c','#4d697e','#446f64','#774e5d'][i%4]);
-   box(x-3,y-6,6,13,2,'#fff2e0');
-   dot(x,y-20,15,['#422d2b','#5b382d','#302d36','#a76a39'][i%4]);dot(x,y-16,12,'#f0be92');
-   dot(x-5,y-17,2,'#382722');dot(x+5,y-17,2,'#382722');
-   dot(x+14,y-7,6,color);
-   if(t===0||focus){
-    const label=zh?employeeNames[role]:role.toUpperCase();
-    const len=Math.max(57,label.length*(zh?16:10)+13);
-    box(x-len/2,y+16,len,23,6,focus?'#91602c':'#172e46');text(label,x,y+33,15);
-   }
+   const [x,y]=travel(journey(i),t);
+   gpu.draw(staffMeshes[i],x,y,t===1&&i<7?-1:1,t>0&&t<1?Math.sin(sec*16)*7:0);
+   hits.push([role,...gpu.project(x,y,69),t,task?.vote])
   });
-  c.restore();
-  if(playing&&pausedAt===null&&typeof requestAnimationFrame==='function'&&canvas.isConnected!==false)animation=requestAnimationFrame(paint)
+  gpu.finish();
+  if(showTags){
+   for(const [x,y,z,a,b] of [[284,20,117,'CEO 独立办公室','CEO OFFICE'],[904,20,117,'会议室 · 22 席','BOARDROOM · 22'],[268,295,68,'投资研究部','RESEARCH'],[935,295,68,'风控合规部','RISK'],[268,609,70,'交易部','TRADING'],[935,609,70,'技术数据部','TECH & DATA']]){
+    const [u,v]=gpu.project(x,y,z);tag(tr(a,b),u,v,'#132b43ef',w*.015,'#ffe7ab')
+   }
+  }
+  for(const [role,x,y,z,t,vote] of hits){
+   if(officeSelection===role||t===0&&showTags&&Math.abs(Math.sin(yaw))<.18)
+    tag(tr(employeeNames[role],role.toUpperCase()),x,y+w*.032,role===officeSelection?'#905920':vote==='APPROVE'?'#115f51':vote?'#885826':'#33485d',w*.011)
+  }
+  const stage=playing?(sec<3?tr('工位审核','Review'):sec<9?tr('前往会议室','To meeting'):sec<12?tr('汇报结果','Briefing'):tr('返回工位','Returning')):tr('固定工位','Desks');
+  tag(stage,w*.077,h-w*.018,'#20394e',w*.014);
+  if(playing&&pausedAt===null&&typeof requestAnimationFrame==='function')animation=requestAnimationFrame(paint)
  }
- canvas.onclick=e=>{
+ let anchor=null;
+ canvas.onpointerdown=e=>{canvas.setPointerCapture?.(e.pointerId);anchor=[e.clientX,e.clientY,yaw,pitch,panX,panY,mag>1.01&&!e.shiftKey];dragging=true};
+ canvas.onpointermove=e=>{
+  if(!anchor)return;
+  const [x,y,a,p,u,v,pan]=anchor,dx=e.clientX-x,dy=e.clientY-y;
+  if(pan){panX=Math.max(-.7,Math.min(.7,u+dx/canvas.clientWidth));panY=Math.max(-.7,Math.min(.7,v+dy/canvas.clientHeight))}
+  else{yaw=a+dx*.01;pitch=Math.max(.28,Math.min(1.51,p+dy*.007))}
+  cancelAnimationFrame(animation);next=0;animation=requestAnimationFrame(paint)
+ };
+ canvas.onpointercancel=canvas.onlostpointercapture=()=>{dragging=false;anchor=null};
+ canvas.onpointerup=e=>{
+  const click=anchor&&Math.hypot(e.clientX-anchor[0],e.clientY-anchor[1])<5;
+  anchor=null;dragging=false;if(!click)return;
   const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*w/r.width,y=(e.clientY-r.top)*h/r.height;
-  const near=hits.map(([id,a,b])=>[Math.hypot(x-a,y-b),id]).sort((a,b)=>a[0]-b[0])[0];
-  if(near&&near[0]<40)selectRole(near[1])
+  const closest=hits.map(([id,a,b])=>[Math.hypot(a-x,b-y),id]).sort((a,b)=>a[0]-b[0])[0];
+  if(closest&&closest[0]<w*.049)selectRole(closest[1])
  };
  paint(typeof performance==='undefined'?0:performance.now())
 }
 function renderOffice(s,m){
  const office=el('section','',m),o=s.office||{},lastMeeting=o.latest,roles=lastMeeting?.tasks||[],ad=s.advisory||{};
- el('h2',tr('AI Office · 部门协作','AI Office · Department workflow'),office);
+ el('h2',tr('3D AI Office · 部门协作','3D AI Office · Department workflow'),office);
  el('p',tr('22 个工位 · 14 名员工 · 8 个预留位（绿色＋）','22 desks · 14 roles · 8 reserved (+)'),office);
- el('p',tr('点击员工查看任务。移动按已保存的会议顺序回放，时间经过压缩。无会议记录时显示待命。','Select a role to inspect it. Movement replays committed reviews in compressed time. No meeting means idle.'),office);
+ el('p',tr('拖动旋转，放大后拖动平移。点击员工查看任务。移动按已保存的会议顺序回放，时间经过压缩。无会议记录时显示待命。','Drag to orbit or pan when enlarged. Select a role to inspect it. Movement replays committed reviews in compressed time. No meeting means idle.'),office);
  el('p',tr('上次会议：','Last meeting: ')+fmt(lastMeeting?.started_utc)+' | '+fmt(lastMeeting?.decision)+' | '+fmt(lastMeeting?.gate),office);
  const view=el('div','',office);view.className='office-view';
- const canvas=el('canvas','',view);canvas.width=1800;canvas.height=1305;canvas.className='office-canvas';canvas.setAttribute('aria-label',tr('14 名员工和 8 个预留工位','14 roles and 8 reserved desks'));
+ const canvas=el('canvas','',view);canvas.width=1200;canvas.height=850;canvas.className='office-canvas';canvas.setAttribute('aria-label',tr('14 名员工和 8 个预留工位','14 roles and 8 reserved desks'));
  const controls=el('div','',view);controls.className='office-controls';
- const rotate=el('button',tr('切换视角','Switch side'),controls);
+ const rotate=el('button',tr('旋转 45°','Rotate 45°'),controls);
  const replay=el('button',tr('回放会议','Replay'),controls);
  const pause=el('button',tr('暂停 / 继续','Pause / resume'),controls);
  const zoom=el('button',tr('放大 / 还原','Zoom / reset'),controls);
@@ -159,8 +263,9 @@ function renderOffice(s,m){
   else if(replayAt>=0&&now-replayAt<19000)pausedAt=now;
   officeScene(canvas,roles,select)
  };
- zoom.onclick=()=>{enlarged=!enlarged;canvas.style.width=enlarged?'max(100%, 990px)':'100%'};
- if(enlarged)canvas.style.width='max(100%, 990px)';
+ zoom.onclick=()=>{mag=mag>1?1:1.85;panX=panY=0;officeScene(canvas,roles,select)};
+ el('button',tr('复位','Reset'),controls).onclick=()=>{mag=1;yaw=-.245;pitch=.82;panX=panY=0;officeScene(canvas,roles,select)};
+ el('button',tr('标签','Labels'),controls).onclick=()=>{showTags=!showTags;officeScene(canvas,roles,select)};
  const legend=el('span',tr('绿色：批准　金色：暂停　灰色：待命','Green: approve · Gold: hold · Grey: idle'),controls);
  legend.className='office-legend';
  const details=el('div','',office);details.className='office-detail';
@@ -177,7 +282,7 @@ function renderOffice(s,m){
    if(note?.model)el('p',note.model,details);
    if(note?.note)el('p',note.note,details);
  }
- rotate.onclick=()=>{officeAngle=(officeAngle+1)%2;officeScene(canvas,roles,select)};
+ rotate.onclick=()=>{yaw+=Math.PI/4;officeScene(canvas,roles,select)};
  officeScene(canvas,roles,select);showDetail();
  const desks=el('div','',office);desks.className='office';
  for(let role of Object.keys(employeeNames)){
@@ -189,7 +294,7 @@ function renderOffice(s,m){
 }
 
 
-let zh=true,last=null;const tr=(a,b)=>zh?a:b;const el=(tag,text,parent)=>{let n=document.createElement(tag);n.textContent=text;parent.append(n);return n};const fmt=v=>v==null?'—':(typeof v==='number'?v.toLocaleString(undefined,{maximumFractionDigits:4}):String(v));function table(parent,items,fields){let t=el('table','',parent),h=el('tr','',t);fields.forEach(([k,l])=>el('th',l,h));items.forEach(o=>{let r=el('tr','',t);fields.forEach(([k])=>el('td',fmt(o[k]),r))})}function render(){document.documentElement.lang=zh?'zh':'en';document.getElementById('lang').textContent=zh?'English':'中文';let m=document.getElementById('main');m.replaceChildren();let s=last;document.getElementById('status').textContent=tr('本地只读 · 禁止交易及云端上传','Local read only · No orders or cloud upload')+' | '+(s?.status||'offline')+' | '+(s?.updated?new Date(s.updated*1000).toLocaleString():'—');if(!s)return;if(s.error)el('p',s.error,m);renderOffice(s,m);let life=el('section','',m);el('h2',tr('自动运行与审计','Runtime & audit'),life);let h=s.scheduler||{},metrics=el('div','',life);metrics.className='metric-grid';let metric=(label,value)=>{let d=el('div','',metrics);d.className='metric';el('span',label,d);el('strong',fmt(value),d)};const cal=h.session;
+let zh=true,last=null;const tr=(a,b)=>zh?a:b;const el=(tag,text,parent)=>{let n=document.createElement(tag);n.textContent=text;parent.append(n);return n};const fmt=v=>v==null?'—':(typeof v==='number'?v.toLocaleString(undefined,{maximumFractionDigits:4}):String(v));function table(parent,items,fields){let t=el('table','',parent),h=el('tr','',t);fields.forEach(([k,l])=>el('th',l,h));items.forEach(o=>{let r=el('tr','',t);fields.forEach(([k])=>el('td',fmt(o[k]),r))})}function render(){document.documentElement.lang=zh?'zh':'en';document.getElementById('lang').textContent=zh?'English':'中文';let m=document.getElementById('main');m.replaceChildren();let s=last;document.getElementById('status').textContent=tr('本地只读 · 禁止交易及云端上传','Local read only · No orders or cloud upload')+' | '+(s?.status||'offline')+' | '+(s?.updated?new Date(s.updated*1000).toLocaleString():'—');if(!s)return;if(s.error)el('p',s.error,m);renderOffice(s,m);if(document.getElementById('poster'))document.getElementById('poster').hidden=true;let life=el('section','',m);el('h2',tr('自动运行与审计','Runtime & audit'),life);let h=s.scheduler||{},metrics=el('div','',life);metrics.className='metric-grid';let metric=(label,value)=>{let d=el('div','',metrics);d.className='metric';el('span',label,d);el('strong',fmt(value),d)};const cal=h.session;
 if(cal){
  const label={OPEN:tr('计划时段内','In session'),MARKET_CLOSED:tr('非交易时段','Outside session'),CALENDAR_INVALID:tr('日历配置错误','Invalid schedule'),CALENDAR_UNVERIFIED:tr('时段未核准','Session not verified')};
  metric(tr('上次检查 · 纽约','Last check · New York'),cal.day+' · '+(label[cal.status]||'—'));
@@ -200,5 +305,5 @@ if(cal){
  const reasons={SOURCE_UNVERIFIED:tr('未连接已验证的行情来源','No verified market source'),STALE_OR_DISCONNECTED:tr('行情过期或已断线','Stale or disconnected'),CONTRACT_CONFIG_INVALID:tr('合约设置有误','Invalid contract settings'),NON_JSON_INPUT:tr('行情或配置格式错误','Invalid input')};
  if(h.status!=='READY')el('p',tr('暂停原因 · ','Paused · ')+(reasons[h.status]||label[h.status]||h.status),life);
 }
-metric(tr('运行模式','Mode'),h.mode||'LOCAL_PAPER');metric(tr('调度状态','Scheduler'),h.status);metric(tr('上次执行结果','Last outcome'),h.last_outcome);metric(tr('上次执行 UTC','Last run UTC'),h.last_run);metric(tr('下次调度 UTC','Next slot UTC'),h.next_slot_utc);metric(tr('上轮缺失时段','Missed slots (last run)'),h.missed_slots);metric(tr('审计日志条数','Audit records'),h.journal_entries);metric(tr('启动审计检查','Startup audit check'),h.startup_audit_verified===true?tr('已通过','Verified'):tr('待确认','Pending'));if(h.config_errors?.length)el('p',tr('配置异常：','Config errors: ')+h.config_errors.join(', '),life);if(h.retry_seconds)el('p',tr('将在指定秒数后重试：','Retry in seconds: ')+h.retry_seconds,life);if(h.status==='AUDIT_HALT')el('p',tr('审计完整性失败，已停止模拟交易。','Audit integrity failed; paper operations halted.'),life);el('p',tr('仅本地运行；不追溯补单。模拟估值时间：','Local only; no backfill. Valuation time: ')+fmt(h.valuation_as_of),life);let a4=el('section','',m),b=s.paper;el('h2',tr('独立模拟交易账本','Independent paper ledger'),a4);el('p',tr('股票与期权共用模拟资金 · 内置本地规则委员会 · 未连接外部AI','Shared stock and option cash · Built-in local rule committee · No external AI'),a4);if(b){if(b.missing?.length)el('p',tr('无法估值，暂停开仓 ','Unpriced, entries blocked ')+b.missing.join(', '),a4);el('p',b.error||('USD '+fmt(b.equity)+' | Cash '+fmt(b.cash)+' | Halt '+fmt(b.halt)),a4);table(a4,Object.entries(b.positions||{}).map(([code,p])=>({code,...p})),[['code','Code'],['qty','Qty'],['entry','Entry'],['mult','×'],['mark',tr('净平仓估值','Net exit USD')]]);table(a4,(b.events||[]).slice(-20).reverse(),[['utc','UTC'],['message','Log']])}let rep=el('section','',m);el('h2',tr('每日审计报告 (UTC)','Daily audit (UTC)'),rep);let rr=s.report||{};el('p',tr('持久化审计日志；旧版仅迁移保留记录。权益可能尚未更新。','Durable journal; legacy history may be incomplete. Equity may be stale.'),rep);table(rep,[rr],[['utc_day','UTC'],['buys','Buys'],['sells','Sells'],['blocks','Blocks'],['equity_usd','USD'],['realized_pnl_usd',tr('已实现盈亏 USD','Realized P/L USD')]]);el('p',tr('审计覆盖起点：','Audit coverage starts: ')+fmt(rr.coverage_start),rep);let c=el('section','',m);el('h2',tr('本地策略委员会','Local strategy committee'),c);let a=s.analysis||{};el('p',a.provider||'Waiting',c);el('p','Risk: '+fmt(a.risk)+' | '+fmt(a.utc),c);el('p',tr('有效行情','Eligible quotes')+': '+(a.eligible||[]).join(', '),c);el('p','Options: '+fmt(a.options)+' | News: '+fmt(a.news)+' | Financials: '+fmt(a.financials),c);el('p','Cloud calls: '+fmt(a.cloud_calls),c);for(let k of ['REAL','SIMULATE']){let a=(s.accounts||{})[k],p=el('section','',m);el('h2',k==='REAL'?tr('真实账户','Real account'):tr('模拟账户','Simulated account'),p);if(!a||a.error){el('p',a?.error||'—',p);continue}table(p,a.funds,[['currency',tr('汇总币种','Currency')],['total_assets',tr('总资产','Assets')],['cash',tr('现金','Cash')],['power',tr('购买力','Buying power')],['market_val',tr('市值','Market value')]]);let f=a.funds[0]||{};el('p','SGD '+fmt(f.sgd_cash??f.sg_cash)+' | USD '+fmt(f.usd_cash??f.us_cash)+' | HKD '+fmt(f.hk_cash??f.hkd_cash),p);el('p',tr('原币现金；缺失不换算','Native cash; no inferred FX'),p);el('h3',tr('持仓','Positions'),p);if(!a.positions.length)el('p',tr('无持仓','No positions'),p);else table(p,a.positions,[['code','Code'],['qty',tr('数量','Qty')],['currency','Currency'],['market_val','Value'],['pl_val','P/L']])}let p=el('section','',m);el('h2',tr('美股行情快照','US quote snapshots'),p);el('p',tr('交易所时间原样显示；模拟估值需通过本地授权及时间检查。','Exchange timestamps as returned; Paper valuation requires permission and time checks.'),p);let q=(s.quotes||[]).map(x=>({...x,freshness:s.status==='connected'&&b?.eligible?.includes(x.code)?tr('上轮通过','Last check passed'):tr('未验证／可能过期','Unverified / potentially stale')}));table(p,q,[['code','Code'],['last_price','USD'],['volume','Volume'],['update_time','Exchange time'],['freshness','Status']])}async function refresh(){try{let r=await fetch(location.pathname+'/data',{cache:'no-store'});if(!r.ok)throw Error();last=await r.json()}catch{last=null}render()}document.getElementById('lang').onclick=()=>{zh=!zh;render()};refresh();setInterval(refresh,5000);
+metric(tr('运行模式','Mode'),h.mode||'LOCAL_PAPER');metric(tr('调度状态','Scheduler'),h.status);metric(tr('上次执行结果','Last outcome'),h.last_outcome);metric(tr('上次执行 UTC','Last run UTC'),h.last_run);metric(tr('下次调度 UTC','Next slot UTC'),h.next_slot_utc);metric(tr('上轮缺失时段','Missed slots (last run)'),h.missed_slots);metric(tr('审计日志条数','Audit records'),h.journal_entries);metric(tr('启动审计检查','Startup audit check'),h.startup_audit_verified===true?tr('已通过','Verified'):tr('待确认','Pending'));if(h.config_errors?.length)el('p',tr('配置异常：','Config errors: ')+h.config_errors.join(', '),life);if(h.retry_seconds)el('p',tr('将在指定秒数后重试：','Retry in seconds: ')+h.retry_seconds,life);if(h.status==='AUDIT_HALT')el('p',tr('审计完整性失败，已停止模拟交易。','Audit integrity failed; paper operations halted.'),life);el('p',tr('仅本地运行；不追溯补单。模拟估值时间：','Local only; no backfill. Valuation time: ')+fmt(h.valuation_as_of),life);let a4=el('section','',m),b=s.paper;el('h2',tr('独立模拟交易账本','Independent paper ledger'),a4);el('p',tr('股票与期权共用模拟资金 · 内置本地规则委员会 · 未连接外部AI','Shared stock and option cash · Built-in local rule committee · No external AI'),a4);if(b){if(b.missing?.length)el('p',tr('无法估值，暂停开仓 ','Unpriced, entries blocked ')+b.missing.join(', '),a4);el('p',b.error||('USD '+fmt(b.equity)+' | Cash '+fmt(b.cash)+' | Halt '+fmt(b.halt)),a4);table(a4,Object.entries(b.positions||{}).map(([code,p])=>({code,...p})),[['code','Code'],['qty','Qty'],['entry','Entry'],['mult','×'],['mark',tr('净平仓估值','Net exit USD')]]);table(a4,(b.events||[]).slice(-20).reverse(),[['utc','UTC'],['message','Log']])}let rep=el('section','',m);el('h2',tr('每日审计报告 (UTC)','Daily audit (UTC)'),rep);let rr=s.report||{};el('p',tr('持久化审计日志；旧版仅迁移保留记录。权益可能尚未更新。','Durable journal; legacy history may be incomplete. Equity may be stale.'),rep);table(rep,[rr],[['utc_day','UTC'],['buys','Buys'],['sells','Sells'],['blocks','Blocks'],['equity_usd','USD'],['realized_pnl_usd',tr('已实现盈亏 USD','Realized P/L USD')]]);el('p',tr('审计覆盖起点：','Audit coverage starts: ')+fmt(rr.coverage_start),rep);let c=el('section','',m);el('h2',tr('本地策略委员会','Local strategy committee'),c);let a=s.analysis||{};el('p',a.provider||'Waiting',c);el('p','Risk: '+fmt(a.risk)+' | '+fmt(a.utc),c);el('p',tr('有效行情','Eligible quotes')+': '+(a.eligible||[]).join(', '),c);el('p','Options: '+fmt(a.options)+' | News: '+fmt(a.news)+' | Financials: '+fmt(a.financials),c);el('p','Cloud calls: '+fmt(a.cloud_calls),c);for(let k of ['REAL','SIMULATE']){let a=(s.accounts||{})[k],p=el('section','',m);el('h2',k==='REAL'?tr('真实账户','Real account'):tr('模拟账户','Simulated account'),p);if(!a||a.error){el('p',a?.error||'—',p);continue}table(p,a.funds,[['currency',tr('汇总币种','Currency')],['total_assets',tr('总资产','Assets')],['cash',tr('现金','Cash')],['power',tr('购买力','Buying power')],['market_val',tr('市值','Market value')]]);let f=a.funds[0]||{};el('p','SGD '+fmt(f.sgd_cash??f.sg_cash)+' | USD '+fmt(f.usd_cash??f.us_cash)+' | HKD '+fmt(f.hk_cash??f.hkd_cash),p);el('p',tr('原币现金；缺失不换算','Native cash; no inferred FX'),p);el('h3',tr('持仓','Positions'),p);if(!a.positions.length)el('p',tr('无持仓','No positions'),p);else table(p,a.positions,[['code','Code'],['qty',tr('数量','Qty')],['currency','Currency'],['market_val','Value'],['pl_val','P/L']])}let p=el('section','',m);el('h2',tr('美股行情快照','US quote snapshots'),p);el('p',tr('交易所时间原样显示；模拟估值需通过本地授权及时间检查。','Exchange timestamps as returned; Paper valuation requires permission and time checks.'),p);let q=(s.quotes||[]).map(x=>({...x,freshness:s.status==='connected'&&b?.eligible?.includes(x.code)?tr('上轮通过','Last check passed'):tr('未验证／可能过期','Unverified / potentially stale')}));table(p,q,[['code','Code'],['last_price','USD'],['volume','Volume'],['update_time','Exchange time'],['freshness','Status']])}async function refresh(){try{let r=await fetch(location.pathname+'/data',{cache:'no-store'});if(!r.ok)throw Error();last=await r.json()}catch{last=null}if(!dragging||!last)render()}document.getElementById('lang').onclick=()=>{zh=!zh;render()};refresh();setInterval(refresh,5000);
 </script></html>

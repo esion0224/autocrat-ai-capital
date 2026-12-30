@@ -1,5 +1,5 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
-const content=fs.readFileSync('office_preview_v76.html','utf8');
+const content=fs.readFileSync('office_preview_v77.html','utf8');
 const script=content.match(/<script>([\s\S]*?)<\/script>/)[1];
 let operations=[];
 class Element{
@@ -10,7 +10,7 @@ class Element{
  getContext(){return context}
  getBoundingClientRect(){return {left:0,top:0,width:this.width,height:this.height}}
 }
-const context=new Proxy({measureText:t=>({width:t.length*7})},{get:(obj,s)=>obj[s]??((...a)=>{operations.push([s,...a])}),set:(obj,s,v)=>{obj[s]=v;return true}});
+const context=new Proxy({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData:()=>{},measureText:t=>({width:t.length*7})},{get:(obj,s)=>obj[s]??((...a)=>{operations.push([s,...a])}),set:(obj,s,v)=>{obj[s]=v;return true}});
 const nodes={main:new Element('main'),lang:new Element('button'),status:new Element('p')};
 const doc={documentElement:{},getElementById:k=>nodes[k],createElement:t=>new Element(t)};
 const root={document:doc,fetch:()=>{throw Error('Offline preview made network request')},setInterval:()=>{throw Error('Unexpected network polling')},console,Date,Math};
@@ -19,11 +19,11 @@ function find(n,p){let a=p(n)?[n]:[];for(let c of n.children)a.push(...find(c,p)
 assert.equal(find(nodes.main,n=>n.className==='desk').length,14);
 assert.equal(find(nodes.main,n=>n.className==='office-canvas').length,1);
 assert(operations.some(o=>o[0]==='fillText'&&o[1]==='CEO 独立办公室'));
-assert(operations.some(o=>o[0]==='fillText'&&o[1]==='风控官'));
+assert(operations.some(o=>o[0]==='fillText'&&o[1]==='风控合规部'));
 const office=()=>find(nodes.main,n=>n.className==='office-detail')[0];
 const desk=find(nodes.main,n=>n.className==='desk').find(n=>n.children[0].textContent==='风控官');
 desk.onclick();assert(office().children[0].textContent.includes('CRO'));
-const rotate=find(nodes.main,n=>n.tag==='button'&&n.textContent==='切换视角')[0];
+const rotate=find(nodes.main,n=>n.tag==='button'&&n.textContent==='旋转 45°')[0];
 const old=JSON.stringify(operations.slice(-100));operations=[];rotate.onclick();assert.notEqual(JSON.stringify(operations.slice(-100)),old);
 nodes.lang.onclick();assert.equal(doc.documentElement.lang,'en');
 assert(find(nodes.main,n=>n.tag==='h2'&&n.textContent.includes('Department workflow')).length===1);
@@ -61,3 +61,22 @@ assert(read('seats.every((s,i)=>boardSeats.some(b=>b.join()===journey(i).at(-1).
 assert(read('reserved.every(([r])=>!(r in employeeNames))'));
 assert.equal(find(nodes.main,n=>n.className==='desk').length,14);
 console.log('PASS: 14 staffed, 8 reserved, 22 conference chairs, no extra votes');
+const cv=find(nodes.main,n=>n.className==='office-canvas')[0];
+cv.clientWidth=cv.width;cv.clientHeight=cv.height;
+const drag=(dx,dy)=>{
+ cv.onpointerdown({clientX:100,clientY:100});
+ cv.onpointermove({clientX:100+dx,clientY:100+dy});
+ frame(++now);
+ cv.onpointerup({clientX:100+dx,clientY:100+dy});
+};
+click('Reset');
+const before=cv.engine.project(100,100,100);
+drag(80,35);
+assert.notDeepEqual(cv.engine.project(100,100,100),before);
+const [tx,ty]=cv.engine.project(794,411,69);
+cv.onpointerdown({clientX:tx,clientY:ty});cv.onpointerup({clientX:tx,clientY:ty});
+assert.equal(read('officeSelection'),'cro');
+click('Zoom / reset');drag(100,10);assert(read('panX')>0);
+click('Reset');assert.equal(read('panX'),0);
+assert.deepEqual(cv.engine.project(100,100,100),before);
+console.log('PASS: orbit, projection, picking, pan and reset');
