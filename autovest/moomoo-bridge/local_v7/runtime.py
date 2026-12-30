@@ -16,6 +16,7 @@ import paper
 import committee
 import workforce
 import approvals
+import operations_report
 
 GENESIS='0'*64
 MODES={'LOCAL_PAPER','SYNTHETIC_DEMO'}
@@ -243,7 +244,9 @@ def result(db,state,now,status,extra=None):
     if extra:
         health.update(extra)
     return {'paper':state,'scheduler':health,'report':report_from_db(db,state,now),'office':workforce.summary(db),
-            'approvals':approvals.projection(db,now,get_meta(db,'chairman_review_only')=='1')}
+            'approvals':{**approvals.projection(db,now,get_meta(db,'chairman_review_only')=='1'),
+                         'pending_total':operations_report.pending(db,now)},
+            'daily_operations':operations_report.project(db,now)}
 
 def run_tick(path,snap,contracts,config,*,mode='LOCAL_PAPER',now=None,fault_hook=None):
     """One atomic timestamp slot, deterministic idempotency across restarts.
@@ -356,7 +359,9 @@ def approval_snapshot(path,now=None):
     with closing(open_readonly(path)) as db:
         with db:
             db.execute('BEGIN')
-            return approvals.projection(db,now,get_meta(db,'chairman_review_only')=='1')
+            out=approvals.projection(db,now,get_meta(db,'chairman_review_only')=='1')
+            out['pending_total']=operations_report.pending(db,now)
+            return out
 
 
 def decide_draft(path,ident,draft_digest,decision,snap,contracts,config,*,mode='LOCAL_PAPER',now=None):

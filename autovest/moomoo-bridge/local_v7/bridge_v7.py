@@ -128,7 +128,8 @@ def dashboard_snapshot():
     # Refresh only the advisory projection. No tick or model call on a web request.
     state=snapshot()
     meeting=(state.get('office') or {}).get('latest')
-    if (state.get('scheduler') or {}).get('status') in ('AUDIT_HALT','RECOVERING'):
+    if (state.get('scheduler') or {}).get('status') in ('AUDIT_HALT','RECOVERING','CLOCK_ROLLBACK') or state.get('service_health',{}).get('paper',{}).get('state') in ('STALLED','AUDIT_HALT','RECOVERING'):
+        state['daily_operations']=None
         state['advisory']={'status':'ADVISORY_UNAVAILABLE','notes':[],'reserved_today':0}
     elif meeting:
         state['advisory']=model_router.view(LOCAL/'advisory.sqlite',meeting,ledger=LOCAL/'paper.sqlite')
@@ -258,7 +259,7 @@ def watchdog_loop():
         time.sleep(5)
 
 def main():
-    parser=argparse.ArgumentParser(description='AUTOVEST V7.12 paper-only local service')
+    parser=argparse.ArgumentParser(description='AUTOVEST V7.13 paper-only local service')
     parser.add_argument('--connect-opend',action='store_true',help='Explicitly connect to local OpenD, read-only quotes')
     parser.add_argument('--read-accounts',action='store_true',help='Optional local read-only account display; requires --connect-opend')
     parser.add_argument('--no-browser',action='store_true')
@@ -276,7 +277,7 @@ def main():
     HEALTH.enable('paper',300)
     threading.Thread(target=paper_worker,daemon=True).start()
     threading.Thread(target=watchdog_loop,daemon=True).start()
-    print('AUTOVEST V7.12 paper only; Ctrl+C to stop',flush=True)
+    print('AUTOVEST V7.13 paper only; Ctrl+C to stop',flush=True)
     print(f'http://{HOST}:{PORT}/{TOKEN}',flush=True)
     if not args.no_browser:
         webbrowser.open(f'http://{HOST}:{PORT}/{TOKEN}')

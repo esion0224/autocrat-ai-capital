@@ -48,6 +48,9 @@ def main():
                 assert data['service_health']['paper']['state']=='WAITING'
                 assert 'quotes' not in data['service_health']
                 assert data['scheduler']['mode']=='LOCAL_PAPER'
+                assert data['daily_operations']['timezone']=='Asia/Singapore'
+                assert len(data['daily_operations']['days'][0]['roster'])==14
+                assert data['approvals']['pending_total']==0
                 with urllib.request.urlopen(url,timeout=3) as res:
                     assert 'service_health' in res.read().decode()
                 try:
