@@ -1,3 +1,4 @@
+from contextlib import closing
 import json
 import tempfile
 import threading
@@ -83,13 +84,13 @@ class InboxTests(unittest.TestCase):
 
     def test_tampered_journal_blocks_receipt(self):
         ident=self.history()
-        with runtime.connect(self.db) as db:
+        with closing(runtime.connect(self.db)) as db, db:
             db.execute("UPDATE audit_journal SET payload='{}' WHERE kind='RECOVERY'")
         with self.assertRaises(runtime.AuditError):runtime.read_inbox_item(self.db,ident,T+181)
 
     def test_existing_schema_migration(self):
         ident=self.history()
-        with runtime.connect(self.db) as db:db.execute('DROP TABLE notification_receipts')
+        with closing(runtime.connect(self.db)) as db, db:db.execute('DROP TABLE notification_receipts')
         self.assertTrue(runtime.startup(self.db,'LOCAL_PAPER',T+181)['verified'])
         self.assertEqual(runtime.inbox_snapshot(self.db,T+181)['items'][0]['id'],ident)
 

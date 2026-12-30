@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-echo AUTOVEST AI CAPITAL V7.17 - Company Launcher
+echo AUTOVEST AI CAPITAL V7.17.1 - Company Launcher
 echo.
 echo 1. Offline company: rule employees + optional configured local advisory
 echo 2. Company + Moomoo OpenD read-only quotes
@@ -25,7 +25,7 @@ if errorlevel 2 goto end
 set "FLAGS=--local-advisory --connect-opend --read-accounts"
 :check
 python -c "from zoneinfo import ZoneInfo; ZoneInfo('America/New_York'); ZoneInfo('Asia/Singapore')" || goto fail
-python -m unittest -q || goto fail
+python check_sqlite_lifecycle.py || goto fail
 python start_local.py %FLAGS%
 if errorlevel 1 goto fail
 goto end

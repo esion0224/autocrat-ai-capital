@@ -106,9 +106,13 @@ def generating(path,slot,role,clock):
 
 def connect_notes(path):
     db=sqlite3.connect(path,timeout=5)
-    db.execute('PRAGMA busy_timeout=5000')
-    db.execute('PRAGMA synchronous=FULL')
-    return db
+    try:
+        db.execute('PRAGMA busy_timeout=5000')
+        db.execute('PRAGMA synchronous=FULL')
+        return db
+    except BaseException:
+        db.close()
+        raise
 
 def source(ledger):
     with closing(runtime.open_readonly(ledger)) as db:

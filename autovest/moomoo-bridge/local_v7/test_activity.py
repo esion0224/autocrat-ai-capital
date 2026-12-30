@@ -1,3 +1,4 @@
+from contextlib import closing
 import json, tempfile, threading, unittest, sqlite3, time
 from concurrent.futures import ThreadPoolExecutor
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
@@ -35,7 +36,7 @@ class Activity(unittest.TestCase):
         self.assertEqual(ai.run_once(self.db,self.notes,self.cfg,Mock(),T+11)['calls'],0)
     def test_legacy(self):
         self.reserve()
-        with sqlite3.connect(self.notes) as db:db.execute('DROP TABLE activity')
+        with closing(sqlite3.connect(self.notes)) as db, db:db.execute('DROP TABLE activity')
         self.assertEqual(self.state(T)['notes'][0]['activity'],'INTERRUPTED')
     def test_fail(self):
         p=Mock();p.generate.side_effect=TimeoutError
@@ -86,7 +87,7 @@ class Activity(unittest.TestCase):
                 self.assertEqual(status(),'RUNNING')
                 until=time.monotonic()+3
                 while time.monotonic()<until:
-                    with sqlite3.connect(self.notes) as db:
+                    with closing(sqlite3.connect(self.notes)) as db, db:
                         beat,started=db.execute('SELECT beat,started FROM activity JOIN notes USING(slot,role)').fetchone()
                     if beat>started:break
                     time.sleep(.1)

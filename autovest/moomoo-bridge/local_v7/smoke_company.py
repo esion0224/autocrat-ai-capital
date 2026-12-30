@@ -1,6 +1,7 @@
 """Real local bridge + managed child + a mock loopback model server.
 Uses a temporary home, no live SDK, no cloud requests or brokerage account.
 """
+from contextlib import closing
 import json,os,queue,sqlite3,subprocess,sys,tempfile,threading,time,urllib.request
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
@@ -74,12 +75,12 @@ def main():
             child.terminate();child.wait(timeout=5)
             time.sleep(.5)
             release.set();time.sleep(3)
-            with sqlite3.connect(home/'advisory.sqlite') as db:
+            with closing(sqlite3.connect(home/'advisory.sqlite')) as db, db:
                 statuses=dict(db.execute('SELECT role,status FROM notes'))
                 assert statuses=={'news':'COMPLETED','ceo':'RESERVED'},statuses
                 beat=db.execute("SELECT beat FROM activity WHERE role='ceo'").fetchone()[0]
             time.sleep(2.2)
-            with sqlite3.connect(home/'advisory.sqlite') as db:
+            with closing(sqlite3.connect(home/'advisory.sqlite')) as db, db:
                 assert db.execute("SELECT beat FROM activity WHERE role='ceo'").fetchone()[0]==beat
             print('PASS: actual bridge launches two local children, one request each, restricted data, observable status, parent death cancels child')
         finally:

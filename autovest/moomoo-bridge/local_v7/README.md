@@ -78,3 +78,8 @@ V7_HISTORY.md 仅为最初版本的历史说明，旧版 meeting.json 不作为�
 真实和模拟券商账户分别从 OpenD 缓存查询。代码只用账户列表、资金、持仓、订单列表和实盘当日成交只读接口，明确传入相应交易环境及唯一有效账户 ID；若有多个匹配账户则不自动猜测。账户、订单和成交 ID 不进入页面或日志；显示时间为本机收到查询结果的时间，不是券商服务器的更新时间。每约 60 秒轮询；接收时间超过 90 秒、行情断线/回拨或账户查询失败时隐藏过期数据。单个账户查询失败不覆盖另一账户已经成功读取的数据。订单列表包含未完成订单与近24小时已成交/撤单；当日成交仅真实环境支持。每项查询最多显示接口返回前100条，另显示返回总数；独立过期与错误状态，不把查询失败当作没有交易。币种按券商返回内容，不推算汇率。只读真实数据只保留在本机进程内存和随机令牌网页；传给模拟引擎与审批系统的输入为市场和健康状态白名单，传给受管模型的仍仅是角色规则上下文。状态交换格式不包含真实账户数据。现有 Vercel 云端仍是合成演示，不能读取本机余额、持仓，不能提交操作。SDK 文档：<https://openapi.moomoo.com/moomoo-api-doc/trade/get-acc-list.html>、<https://openapi.moomoo.com/moomoo-api-doc/trade/get-funds.html>、<https://openapi.moomoo.com/moomoo-api-doc/trade/get-position-list.html>。额外接口：<https://openapi.moomoo.com/moomoo-api-doc/trade/get-order-list.html>、<https://openapi.moomoo.com/moomoo-api-doc/trade/get-order-fill-list.html>。当前公开文档是更新的版本，实际固定 SDK、Windows、账户授权与 OpenD 仍需实机验证。
 
 测试：python -m unittest discover -q；python smoke_company.py（临时本机模拟模型服务，真实子进程和父进程退出测试）；python smoke_service.py；python build_mobile.py；node test_mobile.cjs；python demo_workforce.py；node test_office_js.cjs。
+
+## V7.17.1 Windows 测试文件锁修复
+- Windows 实机反馈 WinError 32：测试临时 paper.sqlite 文件被占用。SQLite 的事务上下文管理器不会自动关闭连接。修复 5 个测试文件及本地集成 smoke 的连接生命周期，并让连接初始化异常时显式释放句柄。
+- `start_v717.bat` 现在显示 V7.17.1，并通过 `check_sqlite_lifecycle.py` 执行完整测试，额外检查每个 SQLite 连接是否显式关闭；不跳过任何测试、不忽略临时文件清理错误。
+- 同一生命周期检查在旧版 Linux 上识别出 35 个未显式关闭的连接，新版全部 157 项测试通过且零未关闭连接。仍需用户 Windows 复测。仅修复程序代码；不删除、覆盖或迁移用户 .autovest-v7 账本，不改变 Moomoo 只读约束。若再次报错，请提供从第一个 ERROR 到最后 FAILED 的输出，遮住个人信息。

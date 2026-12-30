@@ -1,3 +1,4 @@
+from contextlib import closing
 import concurrent.futures
 import json
 import sqlite3
@@ -98,13 +99,13 @@ class RuntimeTests(unittest.TestCase):
             runtime.startup(self.db,'LOCAL_PAPER',T+60)
     def test_journal_tamper_detection(self):
         self.call()
-        with sqlite3.connect(self.db) as db:
+        with closing(sqlite3.connect(self.db)) as db, db:
             db.execute("UPDATE audit_journal SET payload='{}' WHERE id=1")
         with self.assertRaises(runtime.AuditError):
             runtime.startup(self.db,'SYNTHETIC_DEMO',T+60)
     def test_ledger_tamper_detection(self):
         self.call()
-        with sqlite3.connect(self.db) as db:
+        with closing(sqlite3.connect(self.db)) as db, db:
             s=json.loads(db.execute('SELECT state FROM ledger WHERE id=1').fetchone()[0])
             s['cents']+=1000
             db.execute('UPDATE ledger SET state=? WHERE id=1',(json.dumps(s),))
@@ -119,7 +120,7 @@ class RuntimeTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             paper.run(self.db,snap(T+120),spec,None,T+120)
     def test_report_survives_ui_event_cap(self):
-        with sqlite3.connect(self.db) as db:
+        with closing(sqlite3.connect(self.db)) as db, db:
             runtime.schema(db)
             s=paper.initial()
             s['events']=[dict(utc=runtime.utc(T),message='BLOCK legacy '+str(i)) for i in range(2000)]
@@ -142,5 +143,5 @@ class RuntimeTests(unittest.TestCase):
         self.call()
         self.assertTrue(runtime.record_fault(self.db,'OperationalError',T+1))
         self.assertTrue(runtime.record_fault(self.db,'OperationalError',T+2))
-        with sqlite3.connect(self.db) as db:
+        with closing(sqlite3.connect(self.db)) as db, db:
             self.assertEqual(db.execute('SELECT attempts FROM runtime_failures').fetchone()[0],2)

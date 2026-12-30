@@ -1,3 +1,4 @@
+from contextlib import closing
 import concurrent.futures
 import hashlib
 import json
@@ -73,22 +74,22 @@ class OfficeTests(unittest.TestCase):
         def fail():raise RuntimeError('rollback')
         with self.assertRaises(RuntimeError):
             self.tick(fault_hook=fail)
-        with sqlite3.connect(self.db) as db:
+        with closing(sqlite3.connect(self.db)) as db, db:
             self.assertEqual(db.execute('SELECT count(*) FROM office_tasks').fetchone()[0],0)
         self.assertEqual(len(self.tick()['office']['latest']['tasks']),14)
     def test_office_tamper_detected(self):
         self.tick()
-        with sqlite3.connect(self.db) as db:
+        with closing(sqlite3.connect(self.db)) as db, db:
             db.execute("UPDATE office_tasks SET vote='HOLD' WHERE role='ceo'")
         with self.assertRaises(runtime.AuditError):runtime.inspect(self.db)
     def test_stats_tamper_detected(self):
         self.tick()
-        with sqlite3.connect(self.db) as db:
+        with closing(sqlite3.connect(self.db)) as db, db:
             db.execute("UPDATE office_stats SET completed=999 WHERE role='news'")
         with self.assertRaises(runtime.AuditError):runtime.inspect(self.db)
     def test_legacy_v72_migration_without_fake_history(self):
         runtime.startup(self.db,'LOCAL_PAPER',T)
-        with sqlite3.connect(self.db) as db:
+        with closing(sqlite3.connect(self.db)) as db, db:
             for table in ('office_tasks','office_stats','office_meetings'):
                 db.execute('DROP TABLE '+table)
         self.assertTrue(runtime.inspect(self.db)['verified'])

@@ -1,3 +1,4 @@
+from contextlib import closing
 import copy
 import json
 import sqlite3
@@ -44,7 +45,7 @@ class ApprovalTests(unittest.TestCase):
         a=self.decide(d)
         self.assertEqual(a['scope'],'DECISION_RECORD_ONLY_NO_EXECUTION')
         self.assertEqual(runtime.approval_snapshot(self.db,T+2)['drafts'][0]['status'],'APPROVE')
-        with sqlite3.connect(self.db) as db:
+        with closing(sqlite3.connect(self.db)) as db, db:
             self.assertEqual(runtime.current_state(db)['cents'],30000)
             self.assertFalse(runtime.current_state(db)['positions'])
         out=self.tick(T+60,data=dict(snap(T+60,b=None),synthetic_demo=True))
@@ -113,7 +114,7 @@ class ApprovalTests(unittest.TestCase):
         self.assertTrue(runtime.inspect(self.db)['verified'])
     def test_tampered_decision_is_caught(self):
         d=self.draft();self.decide(d)
-        with sqlite3.connect(self.db) as db:db.execute("UPDATE chairman_drafts SET decision='REJECT'")
+        with closing(sqlite3.connect(self.db)) as db, db:db.execute("UPDATE chairman_drafts SET decision='REJECT'")
         with self.assertRaises(runtime.AuditError):runtime.inspect(self.db)
     def test_synthetic_not_local(self):
         self.draft()
@@ -157,7 +158,7 @@ class ApprovalTests(unittest.TestCase):
                 self.assertEqual(request(path,origin)[0],409)
             finally:
                 server.shutdown();thread.join()
-        with sqlite3.connect(self.db) as db:self.assertFalse(runtime.current_state(db)['positions'])
+        with closing(sqlite3.connect(self.db)) as db, db:self.assertFalse(runtime.current_state(db)['positions'])
         self.assertTrue(runtime.inspect(self.db)['verified'])
 
 if __name__=='__main__':unittest.main()

@@ -33,10 +33,14 @@ def utc(now):
 
 def connect(path):
     db=sqlite3.connect(path,timeout=5)
-    db.execute('PRAGMA busy_timeout=5000')
-    db.execute('PRAGMA foreign_keys=ON')
-    db.execute('PRAGMA synchronous=FULL')
-    return db
+    try:
+        db.execute('PRAGMA busy_timeout=5000')
+        db.execute('PRAGMA foreign_keys=ON')
+        db.execute('PRAGMA synchronous=FULL')
+        return db
+    except BaseException:
+        db.close()
+        raise
 
 def schema(db):
     db.execute('CREATE TABLE IF NOT EXISTS ledger(id INTEGER PRIMARY KEY, state TEXT NOT NULL)')
@@ -325,8 +329,12 @@ def run_tick(path,snap,contracts,config,*,mode='LOCAL_PAPER',now=None,fault_hook
 def open_readonly(path):
     uri=Path(path).resolve().as_uri()+'?mode=ro'
     db=sqlite3.connect(uri,uri=True,timeout=5)
-    db.execute('PRAGMA query_only=ON')
-    return db
+    try:
+        db.execute('PRAGMA query_only=ON')
+        return db
+    except BaseException:
+        db.close()
+        raise
 
 def inspect(path):
     with closing(open_readonly(path)) as db:
