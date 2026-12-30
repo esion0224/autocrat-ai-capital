@@ -37,6 +37,6 @@ export default function Operations({staff,activity,t,go}){
           {members.map(r=><div className="ops-person" key={r.id}><div className="ops-identity"><strong>{t(r.en||r.name||'Employee',r.zh||r.name||'员工')}</strong><small>{r.name||r.id}{!r.active&&r.status==='RUNNING'?' · '+t('Now inactive','现已停用'):''}</small></div><span className={'ops-state '+(TONES[r.status]||'idle')}>{t(...(STATES[r.status]||STATES.IDLE))}</span></div>)}
         </article>})}
     </div>
-    <div className="ops-link"><a href="/mobile-office.html">{t('View local workflow and 3D office demo','查看本地工作流程及 3D 办公室演示')}</a><a href="/mobile-office.html#approval-center">{t('Chairman approval center (demo)','董事长审批中心（演示）')}</a><a href="/mobile-office.html#daily-operations">{t('Daily operations report (demo)','每日运营报告（演示）')}</a><span>{t('Synthetic preview; no account connection','合成演示，未连接账户')}</span></div>
+    <div className="ops-link"><a href="/mobile-office.html">{t('View local workflow and 3D office demo','查看本地工作流程及 3D 办公室演示')}</a><a href="/mobile-office.html#approval-center">{t('Chairman approval center (demo)','董事长审批中心（演示）')}</a><a href="/mobile-office.html#daily-operations">{t('Daily operations report (demo)','每日运营报告（演示）')}</a><a href="/mobile-office.html#attention-center">{t('Chairman attention center (demo)','董事长提醒中心（演示）')}</a><span>{t('Synthetic preview; no account connection','合成演示，未连接账户')}</span></div>
   </section>;
 }

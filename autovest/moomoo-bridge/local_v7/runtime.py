@@ -17,6 +17,7 @@ import committee
 import workforce
 import approvals
 import operations_report
+import inbox
 
 GENESIS='0'*64
 MODES={'LOCAL_PAPER','SYNTHETIC_DEMO'}
@@ -53,6 +54,7 @@ def schema(db):
         last_utc TEXT NOT NULL, attempts INTEGER NOT NULL, PRIMARY KEY(minute,error_class))''')
     workforce.schema(db)
     approvals.schema(db)
+    inbox.schema(db)
 
 def get_meta(db,key):
     row=db.execute('SELECT value FROM runtime_meta WHERE key=?',(key,)).fetchone()
@@ -246,7 +248,8 @@ def result(db,state,now,status,extra=None):
     return {'paper':state,'scheduler':health,'report':report_from_db(db,state,now),'office':workforce.summary(db),
             'approvals':{**approvals.projection(db,now,get_meta(db,'chairman_review_only')=='1'),
                          'pending_total':operations_report.pending(db,now)},
-            'daily_operations':operations_report.project(db,now)}
+            'daily_operations':operations_report.project(db,now),
+            'inbox':inbox.project(db,now)}
 
 def run_tick(path,snap,contracts,config,*,mode='LOCAL_PAPER',now=None,fault_hook=None):
     """One atomic timestamp slot, deterministic idempotency across restarts.
@@ -386,3 +389,26 @@ def decide_draft(path,ident,draft_digest,decision,snap,contracts,config,*,mode='
             if isinstance(config,dict) and config.get('chairman_review_only') is True:
                 cfg['chairman_review_only']=True
             return approvals.decide(db,ident,draft_digest,decision,mode,state,market,specs,cfg,gate,now,journal)
+
+def inbox_snapshot(path,now=None):
+    now=time.time() if now is None else now
+    if not Path(path).is_file():return None
+    with closing(open_readonly(path)) as db:
+        with db:
+            db.execute('BEGIN')
+            if get_meta(db,'mode')!='LOCAL_PAPER':return None
+            check_state(db,current_state(db))
+            return inbox.project(db,now)
+
+
+def read_inbox_item(path,ident,now=None):
+    now=time.time() if now is None else now
+    if type(now) not in (int,float) or not math.isfinite(now) or now<=0:
+        raise inbox.InboxError('INVALID_CLOCK')
+    if not Path(path).is_file():raise inbox.InboxError('EVENT_NOT_AVAILABLE')
+    with closing(connect(path)) as db:
+        with db:
+            db.execute('BEGIN IMMEDIATE')
+            if get_meta(db,'mode')!='LOCAL_PAPER':raise inbox.InboxError('LOCAL_MODE_REQUIRED')
+            verify(db)
+            return inbox.mark_read(db,ident,now,'LOCAL_PAPER')

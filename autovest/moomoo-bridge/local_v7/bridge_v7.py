@@ -1,5 +1,6 @@
 import paper
 import approvals
+import inbox
 import sqlite3
 import runtime
 import model_router
@@ -130,6 +131,7 @@ def dashboard_snapshot():
     meeting=(state.get('office') or {}).get('latest')
     if (state.get('scheduler') or {}).get('status') in ('AUDIT_HALT','RECOVERING','CLOCK_ROLLBACK') or state.get('service_health',{}).get('paper',{}).get('state') in ('STALLED','AUDIT_HALT','RECOVERING'):
         state['daily_operations']=None
+        state['inbox']=None
         state['advisory']={'status':'ADVISORY_UNAVAILABLE','notes':[],'reserved_today':0}
     elif meeting:
         state['advisory']=model_router.view(LOCAL/'advisory.sqlite',meeting,ledger=LOCAL/'paper.sqlite')
@@ -137,6 +139,9 @@ def dashboard_snapshot():
         state['approvals']=runtime.approval_snapshot(LOCAL/'paper.sqlite')
     except (OSError,sqlite3.Error,ValueError,KeyError):
         state['approvals']={'enabled':False,'drafts':[],'error':'APPROVAL_UNAVAILABLE'}
+    if (state.get('scheduler') or {}).get('status') not in ('AUDIT_HALT','RECOVERING','CLOCK_ROLLBACK') and state.get('service_health',{}).get('paper',{}).get('state') not in ('STALLED','AUDIT_HALT','RECOVERING'):
+        try:state['inbox']=runtime.inbox_snapshot(LOCAL/'paper.sqlite')
+        except (runtime.AuditError,OSError,sqlite3.Error,ValueError,KeyError):state['inbox']=None
     return state
 
 class Handler(BaseHTTPRequestHandler):
@@ -164,7 +169,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.headers.get('Origin')!=f'http://{HOST}:{PORT}' or
                 self.headers.get('Sec-Fetch-Site') not in (None,'same-origin')):
             self.send_json(403,{'error':'LOCAL_ORIGIN_REQUIRED'});return
-        if self.path!=f'/{TOKEN}/decision':
+        if self.path not in (f'/{TOKEN}/decision',f'/{TOKEN}/inbox-read'):
             self.send_json(404,{'error':'NOT_FOUND'});return
         try:
             n=int(self.headers.get('Content-Length','0'))
@@ -172,6 +177,13 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError()
             self.connection.settimeout(5)
             data=json.loads(self.rfile.read(n))
+            if self.path==f'/{TOKEN}/inbox-read':
+                if not isinstance(data,dict) or set(data)!={'id'} or not isinstance(data['id'],str) or not inbox.ID_RE.fullmatch(data['id']):
+                    raise ValueError()
+                try:out=runtime.read_inbox_item(LOCAL/'paper.sqlite',data['id'])
+                except inbox.InboxError as exc:self.send_json(409,{'error':str(exc)});return
+                except (runtime.AuditError,sqlite3.Error,OSError,ValueError,KeyError,TypeError):self.send_json(503,{'error':'INBOX_UNAVAILABLE'});return
+                self.send_json(200,out);return
             if not isinstance(data,dict) or set(data)!= {'id','digest','decision'}:
                 raise ValueError()
             if (not isinstance(data['id'],str) or len(data['id'])!=46 or not data['id'].startswith('draft_')
@@ -259,7 +271,7 @@ def watchdog_loop():
         time.sleep(5)
 
 def main():
-    parser=argparse.ArgumentParser(description='AUTOVEST V7.13 paper-only local service')
+    parser=argparse.ArgumentParser(description='AUTOVEST V7.14 paper-only local service')
     parser.add_argument('--connect-opend',action='store_true',help='Explicitly connect to local OpenD, read-only quotes')
     parser.add_argument('--read-accounts',action='store_true',help='Optional local read-only account display; requires --connect-opend')
     parser.add_argument('--no-browser',action='store_true')
@@ -277,7 +289,7 @@ def main():
     HEALTH.enable('paper',300)
     threading.Thread(target=paper_worker,daemon=True).start()
     threading.Thread(target=watchdog_loop,daemon=True).start()
-    print('AUTOVEST V7.13 paper only; Ctrl+C to stop',flush=True)
+    print('AUTOVEST V7.14 paper only; Ctrl+C to stop',flush=True)
     print(f'http://{HOST}:{PORT}/{TOKEN}',flush=True)
     if not args.no_browser:
         webbrowser.open(f'http://{HOST}:{PORT}/{TOKEN}')

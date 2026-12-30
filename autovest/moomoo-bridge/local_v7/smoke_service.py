@@ -51,6 +51,8 @@ def main():
                 assert data['daily_operations']['timezone']=='Asia/Singapore'
                 assert len(data['daily_operations']['days'][0]['roster'])==14
                 assert data['approvals']['pending_total']==0
+                assert data['inbox']['scope']=='LOCAL_HISTORY_RECEIPTS_ONLY'
+                assert data['inbox']['unread']==0
                 with urllib.request.urlopen(url,timeout=3) as res:
                     assert 'service_health' in res.read().decode()
                 try:

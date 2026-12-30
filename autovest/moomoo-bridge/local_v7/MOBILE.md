@@ -1,4 +1,4 @@
-# V7.13 mobile office (synthetic-only preview)
+# V7.14 mobile office (synthetic-only preview)
 
 Open `/mobile-office.html` on the Vercel **preview** deployment. The embedded office image and role counts render without JavaScript. On a compatible browser, tap the gold button to start an interactive software-rendered 3D scene; rotate, zoom, select roles, replay a synthetic meeting or simulate role activity. The return button stops all preview timers. No API keys, credentials, live quotes, account balances, network requests, or orders are included. No permission to publish real account or market data is implied. This is a historical test fixture, not a running investment engine. The existing local Windows/OpenD system is unchanged.
 
@@ -16,3 +16,5 @@ python -m unittest discover -q
 Open `/mobile-office.html#approval-center` to jump to the synthetic Chairman review draft. No approval may be submitted from this static page.
 
 Open `/mobile-office.html#daily-operations` for the historical synthetic Singapore-date daily operations report.
+
+Open `/mobile-office.html#attention-center` for the synthetic chairman inbox. The preview cannot mark records read, approve a trade, or send push notifications.
