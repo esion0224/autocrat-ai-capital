@@ -21,6 +21,9 @@ STATE={'source':'OFFLINE','status':'offline','updated':None,'quotes':[],'account
 LOCK=threading.Lock()
 HEALTH=HealthMonitor()
 QUOTE_MAX_AGE=90
+# The wall clock is needed for exchange timestamps; the monotonic clock
+# independently bounds query/receipt age even when the wall clock changes.
+QUOTE_CLOCK_TOLERANCE=5
 ACCOUNT_MAX_AGE=90
 WATCHDOG_EXIT=75
 def clean(v):
@@ -38,13 +41,32 @@ def valid_age(timestamp, now, limit):
     return (type(timestamp) in (int,float) and math.isfinite(timestamp)
             and 0 <= now-timestamp <= limit)
 
+def quote_lease_valid(wall_start, mono_start, wall_now, mono_now):
+    return (valid_age(wall_start,wall_now,QUOTE_MAX_AGE)
+            and valid_age(mono_start,mono_now,QUOTE_MAX_AGE)
+            and abs((wall_now-wall_start)-(mono_now-mono_start))<=QUOTE_CLOCK_TOLERANCE)
+
 def snapshot():
-    with LOCK: s=dict(STATE)
-    now=time.time()
+    with LOCK:
+        s=dict(STATE)
+        now=time.time()
+        quote_fresh=s.get('status')=='connected' and valid_age(s.get('updated'),now,QUOTE_MAX_AGE)
+        mono_start=s.pop('_quote_monotonic_start',None)
+        # A launched OpenD worker must publish a dual-clock lease. Legacy
+        # in-process fixtures may lack it; never expose monotonic values over HTTP.
+        live_lease=mono_start is not None or (s.get('launch') or {}).get('opend_requested') is True
+        if live_lease:
+            quote_fresh=quote_fresh and quote_lease_valid(s.get('updated'),mono_start,now,time.monotonic())
+            if s.get('status')=='connected' and not quote_fresh:
+                # Invalidate this generation under the publish lock. Even if
+                # the wall clock returns to normal, require a new SDK poll.
+                STATE.update(status='stale',updated=None,_quote_monotonic_start=None,
+                             quotes=[],accounts={},accounts_updated=None,error='Quote lease expired or clock changed')
+                s.update(status='stale',updated=None,quotes=[],accounts={},accounts_updated=None,
+                         error='Quote lease expired or clock changed')
     service=HEALTH.status()
     s['service_health']=service
     quote_stalled=service.get('quotes',{}).get('state')=='STALLED'
-    quote_fresh=s.get('status')=='connected' and valid_age(s.get('updated'),now,QUOTE_MAX_AGE)
     if quote_stalled or not quote_fresh:
         if quote_stalled: s['status']='worker_stalled'
         elif s.get('status')=='connected': s['status']='stale'
@@ -92,16 +114,41 @@ def read_local(name):
     if not isinstance(data,dict): raise ValueError('Invalid local file')
     return data
 
+def market_batch(q,codes):
+    values=rows(q.get_market_snapshot(codes),FIELDS)
+    allowed=set(codes)
+    seen=set()
+    for row in values:
+        code=row.get('code')
+        if not isinstance(code,str) or code not in allowed or code in seen:
+            raise ValueError('Unexpected or duplicate quote symbol')
+        seen.add(code)
+    if not values:
+        raise ValueError('Empty quote response')
+    return values
+
 def poll(q,t,envs):
     HEALTH.mark('quotes','READING_QUOTES')
-    specs=read_local('contracts.json')
-    quotes=rows(q.get_market_snapshot(SYMBOLS),FIELDS)
-    extra=[k for k,v in specs.items() if k.startswith('US.') and k not in SYMBOLS and v.get('authorized') is True]
-    if len(extra)>10: raise ValueError('Too many extra symbols')
-    if extra:
-        try: quotes+=rows(q.get_market_snapshot(extra),FIELDS)
-        except Exception: pass
-    publish(source='MOOMOO_READ_ONLY',status='connected',updated=time.time(),quotes=quotes,error=None)
+    # Start the freshness lease before any SDK request, not after the slowest
+    # batch. Neither a slow response nor a clock change can renew old data.
+    started=time.time()
+    mono_started=time.monotonic()
+    try:
+        specs=read_local('contracts.json')
+        extra=[k for k,v in specs.items() if k.startswith('US.') and k not in SYMBOLS and v.get('authorized') is True]
+        if len(extra)>10: raise ValueError('Too many extra symbols')
+        quotes=market_batch(q,SYMBOLS)
+        if extra:
+            # No partial publish on failed authorized-contract requests.
+            quotes+=market_batch(q,extra)
+        if not quote_lease_valid(started,mono_started,time.time(),time.monotonic()):
+            raise ValueError('Quote acquisition expired or clock changed')
+    except Exception:
+        publish(status='disconnected',updated=None,_quote_monotonic_start=None,
+                quotes=[],accounts={},accounts_updated=None,error='Quote acquisition rejected')
+        raise
+    publish(source='MOOMOO_READ_ONLY',status='connected',updated=started,
+            _quote_monotonic_start=mono_started,quotes=quotes,error=None)
     if t is None:
         publish(accounts={},accounts_updated=None)
         return False
@@ -179,7 +226,7 @@ def worker(read_accounts=False):
                 HEALTH.mark('quotes','WAITING')
                 time.sleep(INTERVAL)
         except Exception as exc:
-            publish(status='disconnected',updated=None,quotes=[],accounts={},accounts_updated=None,error=type(exc).__name__)
+            publish(status='disconnected',updated=None,_quote_monotonic_start=None,quotes=[],accounts={},accounts_updated=None,error=type(exc).__name__)
             HEALTH.mark('quotes','RECONNECTING')
             print('Read failure:',type(exc).__name__,flush=True)
         finally:
@@ -343,7 +390,7 @@ def watchdog_check(terminate=os._exit):
         return False
     # Never reuse stale snapshots after loss of a worker. SQLite transactions
     # roll back on process exit; supervisor restarts only a bounded number of times.
-    publish(status='worker_stalled',updated=None,quotes=[],accounts={},accounts_updated=None,
+    publish(status='worker_stalled',updated=None,_quote_monotonic_start=None,quotes=[],accounts={},accounts_updated=None,
             scheduler={'status':'RECOVERING','mode':'LOCAL_PAPER','retry':True})
     print('Watchdog: worker stalled:',','.join(stalled),flush=True)
     terminate(WATCHDOG_EXIT)

@@ -129,7 +129,7 @@ class Local(unittest.TestCase):
         frame.to_dict.return_value=snap(T)['quotes']
         q.get_market_snapshot.return_value=(0,frame)
         t.get_acc_list.return_value=(1,None)
-        with patch.object(bridge,'LOCAL',self.path.parent),patch.object(bridge,'STATE',{}):
+        with patch.object(bridge,'LOCAL',self.path.parent),patch.object(bridge,'STATE',{}),patch.object(bridge,'SYMBOLS',[A,B]):
             bridge.poll(q,t,[])
             self.assertEqual(bridge.snapshot()['accounts'],{})
             self.assertEqual(bridge.snapshot()['quotes'],snap(T)['quotes'])
