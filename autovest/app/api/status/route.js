@@ -37,9 +37,10 @@ export async function GET() {
   }
 
   return Response.json({
-    ai: !!(e.AI_BASE_URL && e.AI_API_KEY && e.AI_MODEL),
+    ai: !!(e.AI_API_KEY && e.AI_MODEL),
     accessCode: !!e.APP_ACCESS_CODE,
     supabase,
     diagnostic
   });
 }
+

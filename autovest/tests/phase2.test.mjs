@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {authorized,symbolOf,quoteData,annualFact,reserve,safeLink,boundedInt} from '../lib/phase2.js';
+import {marketSnapshot} from '../lib/market.js';
+test('authorization fails closed',()=>{const req=new Request('https://example.com',{headers:{'x-access-code':'test'}});assert.equal(authorized(req,'test'),true);assert.equal(authorized(req,'wrong'),false);assert.equal(authorized(req,''),false);});
+test('ticker and URL validation',()=>{assert.equal(symbolOf(' intc '),'INTC');assert.equal(symbolOf('https://bad'),null);assert.equal(safeLink('javascript:alert(1)'),null);assert.equal(boundedInt('0',5,20),5);assert.equal(boundedInt('50',5,20),20);});
+test('quote never fabricates missing prices',()=>{assert.equal(quoteData({c:0,t:0}),null);const v=quoteData({c:24.5,t:1700000000});assert.equal(v.price,24.5);assert.equal(v.change,null);assert.equal(v.asOf,'2023-11-14T22:13:20.000Z');});
+test('annual fact ignores quarterly and wrong units',()=>{const f={Revenues:{units:{USD:[{form:'10-Q',fp:'Q1',val:1,start:'2025-01-01',end:'2025-03-31',filed:'2025-05-01'},{form:'10-K',fp:'FY',val:100,start:'2024-01-01',end:'2024-12-31',filed:'2025-02-01'}]}}};assert.equal(annualFact(f,['Revenues'],'USD').value,100);assert.equal(annualFact(f,['Revenues'],'EUR'),null);});
+test('budget blocks missing DB, rejected reservations and migration failures',async()=>{await assert.rejects(reserve(null,'a',1,5,60),/DATABASE_REQUIRED/);await assert.rejects(reserve({rpc:async()=>({data:false})},'a',1,5,60),/BUDGET_LIMIT/);await assert.rejects(reserve({rpc:async()=>({error:{}})},'a',1,5,60),/BUDGET_MIGRATION_REQUIRED/);await reserve({rpc:async()=>({data:true})},'a',1,5,60);});
+test('missing configuration yields explicit unavailable and no fake data',async()=>{delete process.env.FINNHUB_API_KEY;delete process.env.FINNHUB_AI_SHARE_ALLOWED;delete process.env.SEC_USER_AGENT;const x=await marketSnapshot(null,'INTC',{forAI:true});assert.equal(x.quote.error,'FINNHUB_AI_SHARING_NOT_AUTHORIZED');assert.equal(x.financial.error,'SEC_SETUP_REQUIRED');assert.equal(x.quote.data,undefined);});

@@ -1,0 +1,10 @@
+{
+  "enabled": false,
+  "provider": "ollama-local",
+  "offline_server_confirmed": false,
+  "port": 11434,
+  "max_calls_per_utc_day": 14,
+  "max_output_tokens": 256,
+  "timeout_seconds": 40,
+  "role_models": {}
+}
